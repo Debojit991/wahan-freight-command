@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+# Project Rules
+- Keep verified company content in `src/data/siteConfig.ts` as the canonical source, so page sections never duplicate business facts.
