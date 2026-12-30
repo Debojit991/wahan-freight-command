@@ -126,7 +126,7 @@ function BentoServiceCard({
 
         <p
           className={`mt-2 leading-snug text-slate-200/90 ${
-            service.featured ? "max-w-lg text-sm" : "line-clamp-2 text-xs sm:text-sm"
+            service.featured ? "max-w-lg text-sm" : "text-xs sm:text-sm"
           }`}
         >
           {service.summary}
@@ -245,7 +245,7 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
           ))}
         </div>
 
-        {/* Row 2: Four Compact Visual Cards */}
+        {/* Row 2: Four 9:16 Portrait Visual Cards */}
         <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {coreServices.map((service, idx) => {
             const globalIdx = idx + 2;
@@ -261,7 +261,7 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
                 }}
                 onHoverEnd={() => setIsPaused(false)}
                 onQuoteService={onQuoteService}
-                className="h-[310px] sm:h-[320px]"
+                className="aspect-[9/16] w-full"
               />
             );
           })}
