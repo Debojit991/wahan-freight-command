@@ -9,12 +9,25 @@ import {
 interface FooterProps {
   onSelectService: (serviceId: string) => void;
   onSelectVertical: (verticalId: string) => void;
+  onNavigateSection?: (sectionId: string) => void;
+  onNavigateHome?: () => void;
+  onRequestQuote?: () => void;
 }
 
-export function Footer({ onSelectService, onSelectVertical }: FooterProps) {
+export function Footer({
+  onSelectService,
+  onSelectVertical,
+  onNavigateSection,
+  onNavigateHome,
+  onRequestQuote,
+}: FooterProps) {
   const scrollToId = (id: string) => {
     const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth" });
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (onNavigateSection) {
+      onNavigateSection(id);
+    }
   };
 
   return (
@@ -24,7 +37,16 @@ export function Footer({ onSelectService, onSelectVertical }: FooterProps) {
         <div className="grid grid-cols-1 gap-10 border-b border-white/10 pb-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Column 1: Official Brand Logo & Summary */}
           <div className="min-w-0">
-            <a href="#top" className="inline-block">
+            <a
+              href="/"
+              onClick={(e) => {
+                if (onNavigateHome) {
+                  e.preventDefault();
+                  onNavigateHome();
+                }
+              }}
+              className="inline-block"
+            >
               <img
                 src="/images/wahan-logo-dark.png"
                 alt={BRAND_INFO.name}
@@ -121,20 +143,28 @@ export function Footer({ onSelectService, onSelectVertical }: FooterProps) {
               </div>
               <div className="flex flex-wrap gap-4 pt-2 text-xs">
                 <a
-                  href={FOOTER_LEGAL.privacyHref}
+                  href="/contact"
                   onClick={(e) => {
                     e.preventDefault();
-                    scrollToId("quote-hub");
+                    if (onRequestQuote) {
+                      onRequestQuote();
+                    } else {
+                      scrollToId("quote-hub");
+                    }
                   }}
                   className="text-slate-300 underline-offset-4 transition-colors hover:text-white hover:underline"
                 >
                   Privacy Policy
                 </a>
                 <a
-                  href={FOOTER_LEGAL.termsHref}
+                  href="/contact"
                   onClick={(e) => {
                     e.preventDefault();
-                    scrollToId("quote-hub");
+                    if (onRequestQuote) {
+                      onRequestQuote();
+                    } else {
+                      scrollToId("quote-hub");
+                    }
                   }}
                   className="text-slate-300 underline-offset-4 transition-colors hover:text-white hover:underline"
                 >

@@ -7,9 +7,20 @@ import { ArrowButton, EASE_EDITORIAL } from "@/components/motion/MotionPrimitive
 interface NavbarProps {
   onOpenTracker: (shipmentId?: string) => void;
   onRequestQuote: () => void;
+  onNavigateSection?: (sectionId: string) => void;
+  onNavigateHome?: () => void;
+  onNavigateContact?: () => void;
+  activePage?: "home" | "contact";
 }
 
-export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
+export function Navbar({
+  onOpenTracker,
+  onRequestQuote,
+  onNavigateSection,
+  onNavigateHome,
+  onNavigateContact,
+  activePage = "home",
+}: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("");
   const [scrolled, setScrolled] = useState(false);
@@ -73,10 +84,16 @@ export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
     document.body.style.overflow = "";
     setMobileOpen(false);
     const id = href.replace("#", "");
+    if (activePage !== "home" && onNavigateSection) {
+      onNavigateSection(id);
+      return;
+    }
     window.requestAnimationFrame(() => {
       const el = document.getElementById(id);
       if (el) {
         el.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (onNavigateSection) {
+        onNavigateSection(id);
       }
     });
   };
@@ -93,7 +110,13 @@ export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
         <div className="mx-auto flex h-full w-full max-w-[1360px] items-center justify-between px-4 sm:px-6 lg:px-12">
           {/* Left: Official Wahan India Logistics Brand Logo */}
           <a
-            href="#top"
+            href={activePage === "contact" ? "/" : "#top"}
+            onClick={(e) => {
+              if (activePage === "contact" && onNavigateHome) {
+                e.preventDefault();
+                onNavigateHome();
+              }
+            }}
             aria-label={BRAND_INFO.name}
             className="flex shrink-0 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9381E]"
           >
@@ -104,14 +127,14 @@ export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
             />
           </a>
 
-          {/* Center: 4 Clean Links */}
+          {/* Center: Clean Section Links + Dedicated Contact Page */}
           <nav aria-label="Primary Navigation" className="hidden items-center gap-8 lg:flex">
             {NAV_LINKS.map((link) => {
-              const isActive = activeSection === link.id;
+              const isActive = activePage === "home" && activeSection === link.id;
               return (
                 <a
                   key={link.id}
-                  href={link.href}
+                  href={`/${link.href}`}
                   onClick={(e) => {
                     e.preventDefault();
                     handleNavClick(link.href);
@@ -135,6 +158,33 @@ export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
                 </a>
               );
             })}
+            <a
+              href="/contact"
+              onClick={(e) => {
+                e.preventDefault();
+                if (onNavigateContact) {
+                  onNavigateContact();
+                } else {
+                  onRequestQuote();
+                }
+              }}
+              className={`relative py-1 text-sm font-medium transition-colors ${
+                scrolled
+                  ? activePage === "contact"
+                    ? "text-[#D9381E]"
+                    : "text-slate-600 hover:text-[#0B1220]"
+                  : activePage === "contact"
+                    ? "text-white"
+                    : "text-white/85 hover:text-white"
+              }`}
+            >
+              Contact
+              <span
+                className={`absolute inset-x-0 -bottom-0.5 h-[2px] origin-left rounded-full bg-[#D9381E] transition-transform duration-200 ${
+                  activePage === "contact" ? "scale-x-100" : "scale-x-0"
+                }`}
+              />
+            </a>
           </nav>
 
           {/* Right: Track + Get a Quote */}
@@ -249,7 +299,7 @@ export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
                       }}
                     >
                       <a
-                        href={link.href}
+                        href={`/${link.href}`}
                         onClick={(e) => {
                           e.preventDefault();
                           handleNavClick(link.href);
@@ -261,6 +311,25 @@ export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
                       </a>
                     </motion.li>
                   ))}
+                  <li>
+                    <a
+                      href="/contact"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        document.body.style.overflow = "";
+                        setMobileOpen(false);
+                        if (onNavigateContact) {
+                          onNavigateContact();
+                        } else {
+                          onRequestQuote();
+                        }
+                      }}
+                      className="flex items-center justify-between py-4 font-display text-lg font-semibold text-slate-900 transition-colors hover:text-[#D9381E]"
+                    >
+                      <span>Contact</span>
+                      <span className="tabular-nums text-xs text-slate-400">05</span>
+                    </a>
+                  </li>
                 </ul>
               </div>
 

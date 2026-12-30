@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { MotionConfig } from "framer-motion";
 import { INDUSTRY_VERTICALS, type QuotePrefillPayload } from "@/data/siteConfig";
 import { Navbar } from "@/components/layout/Navbar";
@@ -12,43 +12,34 @@ import { WahanEdge } from "@/components/sections/WahanEdge";
 import { ExecutionProtocol } from "@/components/sections/ExecutionProtocol";
 import { NetworkMatrix } from "@/components/sections/NetworkMatrix";
 import { IndustriesSection } from "@/components/sections/IndustriesSection";
-import { QuoteContactHub } from "@/components/sections/QuoteContactHub";
+import { ControlTowerStrip } from "@/components/sections/ControlTowerStrip";
 import { TrackingDrawer } from "@/components/overlays/TrackingDrawer";
+import type { ContactSearchParams } from "@/routes/contact";
 
 export const Route = createFileRoute("/")({
   component: Index,
 });
 
 function Index() {
+  const navigate = useNavigate();
   const [trackingDrawerOpen, setTrackingDrawerOpen] = useState(false);
   const [activeTrackingId, setActiveTrackingId] = useState("WHN-KOL-84920");
   const [activeVerticalId, setActiveVerticalId] = useState(INDUSTRY_VERTICALS[0]!.id);
-  const [prefilledQuote, setPrefilledQuote] = useState<QuotePrefillPayload>({
-    triggerCount: 0,
-  });
 
-  const scrollToQuote = (prefillPatch?: Partial<Omit<QuotePrefillPayload, "triggerCount">>) => {
+  // Redirect all "Get Rate" / "Get a Quote" / pre-fill actions cleanly to the dedicated /contact page
+  const redirectToContact = (patch?: Partial<Omit<QuotePrefillPayload, "triggerCount">>) => {
     if (typeof document !== "undefined") {
       document.body.style.overflow = "";
     }
 
-    if (prefillPatch) {
-      setPrefilledQuote((prev) => ({
-        ...prefillPatch,
-        triggerCount: prev.triggerCount + 1,
-      }));
-    }
+    const search: ContactSearchParams = {
+      ...(patch?.origin ? { origin: patch.origin } : {}),
+      ...(patch?.destination ? { destination: patch.destination } : {}),
+      ...(patch?.serviceId ? { service: patch.serviceId } : {}),
+      ...(patch?.notes ? { notes: patch.notes } : {}),
+    };
 
-    if (typeof window === "undefined") return;
-
-    window.requestAnimationFrame(() => {
-      const el = document.getElementById("quote-hub");
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else {
-        window.location.assign("/#quote-hub");
-      }
-    });
+    void navigate({ to: "/contact", search });
   };
 
   const handleOpenTracker = (shipmentId?: string) => {
@@ -61,31 +52,37 @@ function Index() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-white text-[#0F172A] selection:bg-[#D9381E] selection:text-white">
-        <Navbar onOpenTracker={handleOpenTracker} onRequestQuote={() => scrollToQuote()} />
+        <Navbar
+          activePage="home"
+          onOpenTracker={handleOpenTracker}
+          onRequestQuote={() => redirectToContact()}
+          onNavigateContact={() => redirectToContact()}
+        />
 
         <main className="pb-24 md:pb-0">
-          <HeroCommand onQuickRateSubmit={(payload) => scrollToQuote(payload)} />
+          <HeroCommand onQuickRateSubmit={(payload) => redirectToContact(payload)} />
           <TelemetryStrip />
-          <ServicesShowcase onQuoteService={(serviceId) => scrollToQuote({ serviceId })} />
+          <ServicesShowcase onQuoteService={(serviceId) => redirectToContact({ serviceId })} />
           <WahanEdge />
           <ExecutionProtocol />
-          <NetworkMatrix onShipFromCity={(city) => scrollToQuote({ origin: city })} />
+          <NetworkMatrix onShipFromCity={(city) => redirectToContact({ origin: city })} />
           <IndustriesSection
             activeVerticalId={activeVerticalId}
             onSelectVertical={setActiveVerticalId}
-            onPlanLane={(serviceId, notes) => scrollToQuote({ serviceId, notes })}
+            onPlanLane={(serviceId, notes) => redirectToContact({ serviceId, notes })}
           />
-          <QuoteContactHub prefill={prefilledQuote} />
+          <ControlTowerStrip onRequestQuote={() => redirectToContact()} />
         </main>
 
         <Footer
-          onSelectService={(serviceId) => scrollToQuote({ serviceId })}
+          onSelectService={(serviceId) => redirectToContact({ serviceId })}
           onSelectVertical={setActiveVerticalId}
+          onRequestQuote={() => redirectToContact()}
         />
 
         <MobileActionDock
           onOpenTracker={() => handleOpenTracker()}
-          onRequestQuote={() => scrollToQuote()}
+          onRequestQuote={() => redirectToContact()}
         />
 
         <TrackingDrawer
