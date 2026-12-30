@@ -143,7 +143,7 @@ function ContactPage() {
           onNavigateContact={() => scrollToForm()}
         />
 
-        <main className="pb-24 md:pb-0">
+        <main className="pb-20 md:pb-0">
           {/* Dedicated Contact Page Banner */}
           <section
             id="top"
@@ -271,10 +271,7 @@ function ContactPage() {
           onRequestQuote={() => scrollToForm()}
         />
 
-        <MobileActionDock
-          onOpenTracker={() => handleOpenTracker()}
-          onRequestQuote={() => scrollToForm()}
-        />
+        <MobileActionDock onOpenTracker={() => handleOpenTracker()} />
 
         <TrackingDrawer
           open={trackingDrawerOpen}

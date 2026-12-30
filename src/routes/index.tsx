@@ -62,7 +62,7 @@ function Index() {
           onNavigateContact={() => redirectToContact()}
         />
 
-        <main className="pb-24 md:pb-0">
+        <main className="pb-20 md:pb-0">
           <HeroCommand
             onQuickRateSubmit={(payload) => redirectToContact({ ...payload, focusForm: true })}
           />
@@ -91,10 +91,7 @@ function Index() {
           onRequestQuote={() => redirectToContact({ focusForm: true })}
         />
 
-        <MobileActionDock
-          onOpenTracker={() => handleOpenTracker()}
-          onRequestQuote={() => redirectToContact({ focusForm: true })}
-        />
+        <MobileActionDock onOpenTracker={() => handleOpenTracker()} />
 
         <TrackingDrawer
           open={trackingDrawerOpen}

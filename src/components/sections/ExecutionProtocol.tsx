@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, MapPin, Navigation, ScanBarcode, ShieldCheck } from "lucide-react";
 import { EXECUTION_STAGES } from "@/data/siteConfig";
@@ -6,6 +6,21 @@ import { EASE_EDITORIAL, MaskedHeading, RevealBlock } from "@/components/motion/
 
 export function ExecutionProtocol() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [resetTick, setResetTick] = useState(0);
+
+  // Automatic 2000ms (2-second) infinite loop across Steps 01 -> 04
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % EXECUTION_STAGES.length);
+    }, 2000);
+
+    return () => window.clearInterval(timer);
+  }, [resetTick]);
+
+  const handleManualStep = (idx: number) => {
+    setActiveIndex(idx);
+    setResetTick((prev) => prev + 1);
+  };
 
   return (
     <section id="protocol" className="scroll-mt-24 bg-[#0B1220] py-14 text-white lg:py-20">
@@ -55,7 +70,7 @@ export function ExecutionProtocol() {
                   <button
                     key={stage.index}
                     type="button"
-                    onClick={() => setActiveIndex(idx)}
+                    onClick={() => handleManualStep(idx)}
                     className={`relative block w-full cursor-pointer rounded-xl border p-4 text-left transition-all duration-200 sm:p-5 ${
                       isActive
                         ? "border-[#D9381E]/65 bg-[#131C2E] shadow-[0_10px_28px_rgba(0,0,0,0.28)]"

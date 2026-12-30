@@ -26,14 +26,14 @@ const SERVICE_SHORT_BADGE: Record<string, string> = {
   "agri-cold-chain": "06 // COLD-CHAIN",
 };
 
-// Progressive sticky deck classes on md: and up
+// Progressive sticky deck classes on ALL viewports (including mobile < md)
 const STICKY_DECK_CLASSES: readonly string[] = [
-  "md:sticky md:top-24 z-10",
-  "md:sticky md:top-28 z-20",
-  "md:sticky md:top-32 z-30",
-  "md:sticky md:top-36 z-40",
-  "md:sticky md:top-40 z-50",
-  "md:sticky md:top-44 z-[60]",
+  "sticky top-20 z-10 md:top-24",
+  "sticky top-24 z-20 md:top-28",
+  "sticky top-28 z-30 md:top-32",
+  "sticky top-32 z-40 md:top-36",
+  "sticky top-36 z-50 md:top-40",
+  "sticky top-40 z-[60] md:top-44",
 ];
 
 interface StackedCardProps {
@@ -42,7 +42,6 @@ interface StackedCardProps {
   totalCards: number;
   deckProgress: MotionValue<number>;
   isActive: boolean;
-  isDesktop: boolean;
   onActivate: () => void;
   onDeactivate: () => void;
   onQuoteService: (serviceId: string) => void;
@@ -55,7 +54,6 @@ function StackedServiceCard({
   totalCards,
   deckProgress,
   isActive,
-  isDesktop,
   onActivate,
   onDeactivate,
   onQuoteService,
@@ -67,7 +65,7 @@ function StackedServiceCard({
 
   const Icon = ICON_MAP[service.icon];
   const badgeLabel = SERVICE_SHORT_BADGE[service.id] ?? service.index;
-  const stickyClass = STICKY_DECK_CLASSES[index] ?? "md:sticky md:top-24 z-10";
+  const stickyClass = STICKY_DECK_CLASSES[index] ?? "sticky top-20 z-10 md:top-24";
 
   // Smooth scroll depth as subsequent cards slide over this card
   const isLastCard = index === totalCards - 1;
@@ -82,7 +80,7 @@ function StackedServiceCard({
     [0, isLastCard ? 0 : 0.25],
   );
 
-  // Desktop scroll-focus tracking (threshold: 0.6)
+  // Cross-viewport scroll-focus tracking (threshold: 0.55 centered in viewport)
   useEffect(() => {
     const el = cardRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -94,14 +92,14 @@ function StackedServiceCard({
           onVisibilityChange(service.id, entry.intersectionRatio, entry.isIntersecting);
         }
       },
-      { threshold: [0, 0.6] },
+      { threshold: [0, 0.55], rootMargin: "-12% 0px -12% 0px" },
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, [service.id, onVisibilityChange]);
 
-  const isVideoPlaying = isActive && isDesktop;
+  const isVideoPlaying = isActive;
 
   const attemptPlay = useCallback(() => {
     const video = videoRef.current;
@@ -168,11 +166,12 @@ function StackedServiceCard({
           }`}
         />
 
-        {/* Desktop-Only Video Layer (hidden on < md) */}
+        {/* Active Video Layer (plays on both mobile & desktop for the single active card) */}
         <video
           ref={videoRef}
           src={service.hoverVideo}
           poster={service.posterImage}
+          autoPlay={isVideoPlaying}
           muted
           loop
           playsInline
@@ -184,7 +183,7 @@ function StackedServiceCard({
             if (isVideoPlaying) attemptPlay();
           }}
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 z-[1] hidden h-full w-full object-cover object-center transition-opacity duration-300 ease-out md:block ${
+          className={`pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover object-center transition-opacity duration-300 ease-out ${
             isVideoPlaying ? "opacity-100" : "opacity-0"
           }`}
         />
@@ -279,36 +278,55 @@ function StackedServiceCard({
 }
 
 export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const deckRef = useRef<HTMLDivElement | null>(null);
   const visibilityMapRef = useRef<Map<string, number>>(new Map());
 
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
   const [scrollActiveId, setScrollActiveId] = useState<string | null>(null);
-  const [isDesktop, setIsDesktop] = useState(true);
+  const [sectionInView, setSectionInView] = useState(false);
 
   const { scrollYProgress: deckProgress } = useScroll({
     target: deckRef,
     offset: ["start start", "end end"],
   });
 
+  // Pause & reset all service videos when leaving the Services section
   useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia("(min-width: 768px)");
-    setIsDesktop(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    const section = sectionRef.current;
+    if (!section || typeof IntersectionObserver === "undefined") {
+      setSectionInView(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setSectionInView(entry.isIntersecting);
+          if (!entry.isIntersecting) {
+            setHoveredCardId(null);
+            setScrollActiveId(null);
+            visibilityMapRef.current.clear();
+          }
+        }
+      },
+      { threshold: 0.02 },
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
   }, []);
 
   const handleCardVisibilityChange = useCallback(
     (serviceId: string, ratio: number, isIntersecting: boolean) => {
-      if (isIntersecting && ratio >= 0.6) {
+      if (isIntersecting && ratio >= 0.55) {
         visibilityMapRef.current.set(serviceId, ratio);
       } else {
         visibilityMapRef.current.delete(serviceId);
       }
 
-      // Prefer the frontmost/latest visible stacked card meeting >= 60% visibility
+      // Prefer the frontmost/latest visible stacked card meeting >= 55% visibility
       let nextActive: string | null = null;
       for (const svc of SERVICES) {
         if (visibilityMapRef.current.has(svc.id)) {
@@ -320,10 +338,14 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
     [],
   );
 
-  const activeCardId = hoveredCardId ?? scrollActiveId;
+  const activeCardId = sectionInView ? (hoveredCardId ?? scrollActiveId) : null;
 
   return (
-    <section id="services" className="scroll-mt-24 bg-[#F5F6F8] py-14 text-[#0F172A] lg:py-20">
+    <section
+      id="services"
+      ref={sectionRef}
+      className="scroll-mt-24 bg-[#F5F6F8] py-14 text-[#0F172A] lg:py-20"
+    >
       <div className="container-editorial">
         {/* Top Editorial Header */}
         <div className="grid grid-cols-1 items-end gap-6 pb-8 lg:grid-cols-12 lg:pb-12">
@@ -359,7 +381,6 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
               totalCards={SERVICES.length}
               deckProgress={deckProgress}
               isActive={activeCardId === service.id}
-              isDesktop={isDesktop}
               onActivate={() => setHoveredCardId(service.id)}
               onDeactivate={() => {
                 setHoveredCardId((prev) => (prev === service.id ? null : prev));

@@ -178,8 +178,6 @@ describe("Wahan India Logistics polished flagship flows", () => {
     expect(hoverVideos.length).toBe(6);
     hoverVideos.forEach((v) => {
       expect(v.getAttribute("preload")).toBe("metadata");
-      expect(v.className).toContain("hidden");
-      expect(v.className).toContain("md:block");
       expect(v.className).toContain("pointer-events-none");
       expect(v.className).toContain("opacity-0");
     });
