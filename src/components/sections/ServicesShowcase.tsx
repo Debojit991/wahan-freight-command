@@ -144,23 +144,15 @@ function BentoServiceCard({
 
       {/* Top Category Pill & Icon */}
       <div className="relative z-10 mb-auto flex items-center justify-between p-5 sm:p-6">
-        <div className="flex items-center gap-2">
-          <span
-            className={`tabular-nums rounded-md border px-2.5 py-1 text-[11px] font-semibold tracking-wider backdrop-blur-md transition-colors duration-300 ${
-              isPopped
-                ? "border-[#D9381E] bg-[#D9381E] text-white"
-                : "border-white/20 bg-[#0B1220]/75 text-white"
-            }`}
-          >
-            {badgeLabel}
-          </span>
-          {isVideoPlaying && (
-            <span className="hidden items-center gap-1.5 rounded-md border border-white/20 bg-[#0B1220]/80 px-2 py-1 text-[10px] font-semibold tracking-wider text-white/90 uppercase backdrop-blur-md md:inline-flex">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#16A34A]" />
-              Live
-            </span>
-          )}
-        </div>
+        <span
+          className={`tabular-nums rounded-md border px-2.5 py-1 text-[11px] font-semibold tracking-wider backdrop-blur-md transition-colors duration-300 ${
+            isPopped
+              ? "border-[#D9381E] bg-[#D9381E] text-white"
+              : "border-white/20 bg-[#0B1220]/75 text-white"
+          }`}
+        >
+          {badgeLabel}
+        </span>
         <span
           className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border backdrop-blur-md transition-colors duration-300 ${
             isPopped
@@ -244,7 +236,6 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
   const shouldReduce = useReducedMotion();
 
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
-  const [poppedIndex, setPoppedIndex] = useState(0);
   const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
@@ -263,20 +254,15 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
     }
   }, [inView]);
 
-  // Subtle idle sequential card highlight when no card is hovered/focused
-  useEffect(() => {
-    if (!inView || activeCardId !== null || shouldReduce) return;
-    const timer = window.setInterval(() => {
-      setPoppedIndex((prev) => (prev + 1) % SERVICES.length);
-    }, 1500);
-    return () => window.clearInterval(timer);
-  }, [inView, activeCardId, shouldReduce]);
-
   const flagshipServices = SERVICES.filter((s) => s.featured);
   const coreServices = SERVICES.filter((s) => !s.featured);
 
   return (
-    <section id="services" ref={sectionRef} className="bg-[#F5F6F8] py-14 text-[#0F172A] lg:py-20">
+    <section
+      id="services"
+      ref={sectionRef}
+      className="scroll-mt-24 bg-[#F5F6F8] py-14 text-[#0F172A] lg:py-20"
+    >
       <div className="container-editorial">
         {/* Top Editorial Header */}
         <div className="grid grid-cols-1 items-end gap-6 pb-8 lg:grid-cols-12 lg:pb-10">
@@ -302,7 +288,7 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
           </div>
         </div>
 
-        {/* Shared Hover Container: Ensures activeCardId Clears Cleanly on Leave */}
+        {/* Unified activeCardId Container: Popped State & Active Video Playback Always Match */}
         <div onMouseLeave={() => setActiveCardId(null)}>
           {/* Row 1: Two Flagship Cards */}
           <div
@@ -311,18 +297,14 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
           >
             {flagshipServices.map((service, idx) => {
               const isCardActive = activeCardId === service.id;
-              const isPopped = activeCardId !== null ? isCardActive : poppedIndex === idx;
               return (
                 <BentoServiceCard
                   key={service.id}
                   service={service}
                   index={idx}
-                  isPopped={isPopped}
+                  isPopped={isCardActive}
                   isVideoPlaying={isCardActive && inView && isDesktop && !shouldReduce}
-                  onActivate={() => {
-                    setActiveCardId(service.id);
-                    setPoppedIndex(idx);
-                  }}
+                  onActivate={() => setActiveCardId(service.id)}
                   onDeactivate={() => {
                     setActiveCardId((prev) => (prev === service.id ? null : prev));
                   }}
@@ -341,18 +323,14 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
             {coreServices.map((service, idx) => {
               const globalIdx = idx + 2;
               const isCardActive = activeCardId === service.id;
-              const isPopped = activeCardId !== null ? isCardActive : poppedIndex === globalIdx;
               return (
                 <BentoServiceCard
                   key={service.id}
                   service={service}
                   index={globalIdx}
-                  isPopped={isPopped}
+                  isPopped={isCardActive}
                   isVideoPlaying={isCardActive && inView && isDesktop && !shouldReduce}
-                  onActivate={() => {
-                    setActiveCardId(service.id);
-                    setPoppedIndex(globalIdx);
-                  }}
+                  onActivate={() => setActiveCardId(service.id)}
                   onDeactivate={() => {
                     setActiveCardId((prev) => (prev === service.id ? null : prev));
                   }}

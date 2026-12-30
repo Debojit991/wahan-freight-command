@@ -34,12 +34,13 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
   });
 
   const bgY = useTransform(scrollYProgress, [0, 1], ["0%", "12%"]);
-  const bgScale = useTransform(scrollYProgress, [0, 1], [1.03, 1.09]);
+  const bgScale = useTransform(scrollYProgress, [0, 1], [1, 1.06]);
 
   const [originCity, setOriginCity] = useState("Kolkata");
   const [destinationCity, setDestinationCity] = useState("Delhi NCR");
   const [serviceMode, setServiceMode] = useState(SERVICES[1]!.id);
 
+  const [isDesktop, setIsDesktop] = useState(true);
   const [isSaveData, setIsSaveData] = useState(false);
   const [prefersReduced, setPrefersReduced] = useState(false);
   const [manualPlayRequested, setManualPlayRequested] = useState(false);
@@ -51,14 +52,22 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
     if (nav.connection?.saveData) {
       setIsSaveData(true);
     }
-    if (typeof window.matchMedia === "function") {
-      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-      setPrefersReduced(mq.matches);
-      const onChange = (e: MediaQueryListEvent) => setPrefersReduced(e.matches);
-      mq.addEventListener("change", onChange);
-      return () => mq.removeEventListener("change", onChange);
-    }
-    return undefined;
+    if (typeof window.matchMedia !== "function") return undefined;
+
+    const desktopMq = window.matchMedia("(min-width: 768px)");
+    setIsDesktop(desktopMq.matches);
+    const onDesktopChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    desktopMq.addEventListener("change", onDesktopChange);
+
+    const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReduced(motionMq.matches);
+    const onMotionChange = (e: MediaQueryListEvent) => setPrefersReduced(e.matches);
+    motionMq.addEventListener("change", onMotionChange);
+
+    return () => {
+      desktopMq.removeEventListener("change", onDesktopChange);
+      motionMq.removeEventListener("change", onMotionChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -114,7 +123,7 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
       ref={sectionRef}
       className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#0B1220] pt-28 pb-10 text-white sm:pt-32 sm:pb-12"
     >
-      {/* Full-Bleed Instant Poster + Visibility-Gated Adaptive Hero Video */}
+      {/* Full-Bleed Instant Poster + Crisp Adaptive Hero Video */}
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 will-change-transform"
@@ -126,7 +135,7 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
           fetchPriority="high"
           loading="eager"
           decoding="sync"
-          className="h-full w-full object-cover object-center opacity-90"
+          className="h-full w-full object-cover object-center opacity-100"
         />
         <video
           ref={videoRef}
@@ -134,14 +143,15 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
           muted
           loop
           playsInline
-          preload="metadata"
+          preload={isDesktop && !isConstrained ? "auto" : "metadata"}
           poster="/images/hero-poster.webp"
           onCanPlay={() => setIsVideoReady(true)}
           onLoadedData={() => setIsVideoReady(true)}
           className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500 ${
-            isVideoReady && (!isConstrained || manualPlayRequested) ? "opacity-90" : "opacity-0"
+            isVideoReady && (!isConstrained || manualPlayRequested) ? "opacity-100" : "opacity-0"
           }`}
         >
+          <source media="(min-width: 768px)" src="/videos/hero-freight.mp4" type="video/mp4" />
           <source
             media="(max-width: 767px)"
             src="/videos/hero-freight-mobile.mp4"
@@ -151,14 +161,10 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
         </video>
       </motion.div>
 
-      {/* Directional Maritime Scrim + Bottom Vignette */}
+      {/* Single Crisp Directional Gradient Scrim */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-r from-[#0B1220]/90 via-[#0B1220]/60 to-[#0B1220]/35"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-52 bg-gradient-to-t from-[#0B1220] via-[#0B1220]/75 to-transparent"
+        className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-r from-[#0B1220]/85 via-[#0B1220]/45 to-transparent"
       />
 
       {/* Wide Container so H1 Locks Cleanly onto 2 Bold Lines */}
