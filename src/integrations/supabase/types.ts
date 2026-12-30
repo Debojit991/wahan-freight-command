@@ -14,7 +14,49 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      quote_requests: {
+        Row: {
+          cargo_weight: string
+          company: string
+          created_at: string
+          destination: string
+          email: string | null
+          id: string
+          name: string
+          notes: string
+          origin: string
+          phone: string | null
+          service_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          cargo_weight: string
+          company: string
+          created_at?: string
+          destination: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string
+          origin: string
+          phone?: string | null
+          service_type: string
+        }
+        Update: {
+          cargo_weight?: string
+          company?: string
+          created_at?: string
+          destination?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string
+          origin?: string
+          phone?: string | null
+          service_type?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
