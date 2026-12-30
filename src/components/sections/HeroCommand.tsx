@@ -162,10 +162,18 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
         </video>
       </motion.div>
 
-      {/* Single Crisp Directional Gradient Scrim */}
+      {/* Single Crisp Directional Gradient Scrim + Bottom-Right Corner Mask for Watermark */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-r from-[#0B1220]/85 via-[#0B1220]/45 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-32 bg-gradient-to-t from-[#0B1220] via-[#0B1220]/70 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 bottom-0 z-[1] h-48 w-72 bg-[radial-gradient(ellipse_at_bottom_right,#0B1220_35%,rgba(11,18,32,0.92)_62%,transparent_88%)]"
       />
 
       {/* Wide Container so H1 Locks Cleanly onto 2 Bold Lines */}
@@ -193,10 +201,10 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
         </div>
       </div>
 
-      {/* Bottom Floating Quick Quote Command Bar */}
-      <div className="container-editorial relative z-10 mt-6">
+      {/* Bottom Wide Floating Quick Quote Command Bar */}
+      <div className="relative z-10 mx-auto mt-6 w-full max-w-[1600px] px-3 sm:px-5 lg:px-6">
         <RevealBlock immediate delay={0.32} yOffset={16}>
-          <div className="rounded-xl border border-white/20 bg-[#0B1220]/80 p-3 backdrop-blur-xl sm:p-4">
+          <div className="rounded-xl border border-white/20 bg-[#0B1220]/85 p-3.5 backdrop-blur-xl sm:p-5">
             <div className="flex items-center justify-between pb-3">
               <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider text-white uppercase">
                 <span className="h-2 w-2 rounded-full bg-[#D9381E]" aria-hidden="true" />

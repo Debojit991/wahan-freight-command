@@ -37,6 +37,8 @@ interface BentoCardProps {
   isPopped: boolean;
   isVideoPlaying: boolean;
   isDesktop: boolean;
+  isHovered: boolean;
+  progressKey: string;
   onActivate: () => void;
   onDeactivate: () => void;
   onQuoteService: (serviceId: string) => void;
@@ -49,6 +51,8 @@ function BentoServiceCard({
   isPopped,
   isVideoPlaying,
   isDesktop,
+  isHovered,
+  progressKey,
   onActivate,
   onDeactivate,
   onQuoteService,
@@ -224,13 +228,22 @@ function BentoServiceCard({
         </div>
       </div>
 
-      {/* Bottom Accent Hairline */}
+      {/* Bottom Video Loading Progress Line (4s Sync) */}
       <span
         aria-hidden="true"
-        className={`absolute inset-x-0 bottom-0 z-20 h-[3px] origin-left bg-[#D9381E] transition-transform duration-300 ease-out ${
-          isPopped ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[3px] overflow-hidden transition-opacity duration-200 ${
+          isPopped ? "bg-white/20 opacity-100" : "bg-transparent opacity-0 group-hover:opacity-100"
         }`}
-      />
+      >
+        {isPopped && (
+          <span
+            key={progressKey}
+            className={`block h-full w-full origin-left bg-[#D9381E] ${
+              isHovered ? "animate-video-progress-loop" : "animate-video-progress"
+            }`}
+          />
+        )}
+      </span>
     </motion.article>
   );
 }
@@ -240,6 +253,7 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
   const inView = useInView(sectionRef, { amount: "some" });
 
   const [autoIndex, setAutoIndex] = useState(0);
+  const [cycleTick, setCycleTick] = useState(0);
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
   const [isDesktop, setIsDesktop] = useState(true);
 
@@ -257,6 +271,7 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
     if (!inView || hoveredCardId !== null) return;
     const timer = window.setInterval(() => {
       setAutoIndex((prev) => (prev + 1) % SERVICES.length);
+      setCycleTick((prev) => prev + 1);
     }, 4000);
     return () => window.clearInterval(timer);
   }, [inView, hoveredCardId]);
@@ -313,6 +328,7 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
           >
             {flagshipServices.map((service, idx) => {
               const isCardActive = activeCardId === service.id;
+              const isHovered = hoveredCardId === service.id;
               return (
                 <BentoServiceCard
                   key={service.id}
@@ -321,6 +337,10 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
                   isPopped={isCardActive}
                   isVideoPlaying={isCardActive && isDesktop}
                   isDesktop={isDesktop}
+                  isHovered={isHovered}
+                  progressKey={
+                    isHovered ? `hover-${service.id}` : `auto-${service.id}-${cycleTick}`
+                  }
                   onActivate={() => {
                     setHoveredCardId(service.id);
                     setAutoIndex(idx);
@@ -343,6 +363,7 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
             {coreServices.map((service, idx) => {
               const globalIdx = idx + 2;
               const isCardActive = activeCardId === service.id;
+              const isHovered = hoveredCardId === service.id;
               return (
                 <BentoServiceCard
                   key={service.id}
@@ -351,6 +372,10 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
                   isPopped={isCardActive}
                   isVideoPlaying={isCardActive && isDesktop}
                   isDesktop={isDesktop}
+                  isHovered={isHovered}
+                  progressKey={
+                    isHovered ? `hover-${service.id}` : `auto-${service.id}-${cycleTick}`
+                  }
                   onActivate={() => {
                     setHoveredCardId(service.id);
                     setAutoIndex(globalIdx);

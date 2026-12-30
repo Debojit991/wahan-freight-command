@@ -154,3 +154,20 @@
     animation: none;
   }
 }
+
+@keyframes wahan-video-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-video-progress {
+  animation: wahan-video-progress 4s linear forwards;
+}
+
+.animate-video-progress-loop {
+  animation: wahan-video-progress 4s linear infinite;
+}
