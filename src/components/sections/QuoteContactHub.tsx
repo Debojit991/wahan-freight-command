@@ -265,7 +265,7 @@ export function QuoteContactHub({ prefill }: QuoteContactHubProps) {
             </div>
 
             {/* Right 7 Cols: Uncluttered White B2B Quote Form */}
-            <div className="lg:col-span-7">
+            <div id="rfq-form-card" className="scroll-mt-24 lg:col-span-7">
               <div
                 className={`rounded-xl border bg-white p-5 transition-all duration-300 sm:p-8 lg:p-9 ${
                   highlightPulse ? "border-[#D9381E] ring-4 ring-[#D9381E]/15" : "border-slate-200"

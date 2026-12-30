@@ -79,14 +79,17 @@ function ContactPage() {
     }
     if (typeof window === "undefined") return;
     window.requestAnimationFrame(() => {
-      const target = document.getElementById("quote-form") ?? document.getElementById("quote-hub");
+      const isMobileOrTablet = window.innerWidth < 1024;
+      const target = isMobileOrTablet
+        ? (document.getElementById("rfq-form-card") ?? document.getElementById("quote-form"))
+        : (document.getElementById("quote-form") ?? document.getElementById("rfq-form-card"));
       if (target) {
         target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     });
   };
 
-  // Auto-scroll smoothly down to #quote-form whenever navigated from "Get Rate" or any quote CTA
+  // Auto-scroll smoothly directly to the Structured Lane & 3PL Inquiry form (on mobile, skip stacked ledger)
   useEffect(() => {
     const shouldFocusForm = Boolean(
       search.origin ||
@@ -98,11 +101,14 @@ function ContactPage() {
     if (!shouldFocusForm || typeof window === "undefined") return;
 
     const timer = window.setTimeout(() => {
-      const target = document.getElementById("quote-form") ?? document.getElementById("quote-hub");
+      const isMobileOrTablet = window.innerWidth < 1024;
+      const target = isMobileOrTablet
+        ? (document.getElementById("rfq-form-card") ?? document.getElementById("quote-form"))
+        : (document.getElementById("quote-form") ?? document.getElementById("rfq-form-card"));
       if (target) {
         target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
-    }, 120);
+    }, 180);
 
     return () => window.clearTimeout(timer);
   }, [search.origin, search.destination, search.service, search.notes, search.focus]);
