@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { Play } from "lucide-react";
 import { HERO_CONTENT, SERVICES, type QuotePrefillPayload } from "@/data/siteConfig";
 import { ArrowButton, MaskedHeading, RevealBlock } from "@/components/motion/MotionPrimitives";
 
@@ -7,6 +8,21 @@ interface HeroCommandProps {
   onQuickRateSubmit: (payload: Omit<QuotePrefillPayload, "triggerCount">) => void;
 }
 
+interface NetworkInformationLike {
+  saveData?: boolean;
+}
+
+type NavigatorWithConnection = Navigator & {
+  connection?: NetworkInformationLike;
+};
+
+/*
+ * Hero video encoding recipe (1280x720 desktop + 960x540 mobile with front-loaded moov atom):
+ *   ffmpeg -i input.mp4 -vf "scale=1280:-2" -c:v libx264 -crf 28 -movflags +faststart -an public/videos/hero-freight.mp4
+ *   ffmpeg -i input.mp4 -vf "scale=960:-2"  -c:v libx264 -crf 28 -movflags +faststart -an public/videos/hero-freight-mobile.mp4
+ *   Optional VP9 WebM companion:
+ *   ffmpeg -i input.mp4 -vf "scale=1280:-2" -c:v libvpx-vp9 -crf 33 -b:v 0 -an public/videos/hero-freight.webm
+ */
 export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -24,14 +40,64 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
   const [destinationCity, setDestinationCity] = useState("Delhi NCR");
   const [serviceMode, setServiceMode] = useState(SERVICES[1]!.id);
 
+  const [isSaveData, setIsSaveData] = useState(false);
+  const [prefersReduced, setPrefersReduced] = useState(false);
+  const [manualPlayRequested, setManualPlayRequested] = useState(false);
+  const [isHeroInView, setIsHeroInView] = useState(true);
+  const [isVideoReady, setIsVideoReady] = useState(false);
+
+  useEffect(() => {
+    const nav = navigator as NavigatorWithConnection;
+    if (nav.connection?.saveData) {
+      setIsSaveData(true);
+    }
+    if (typeof window.matchMedia === "function") {
+      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+      setPrefersReduced(mq.matches);
+      const onChange = (e: MediaQueryListEvent) => setPrefersReduced(e.matches);
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    }
+    return undefined;
+  }, []);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsHeroInView(entry.isIntersecting);
+        }
+      },
+      { threshold: 0.05 },
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  const isConstrained = isSaveData || prefersReduced || Boolean(shouldReduceMotion);
+  const shouldPlayVideo = isHeroInView && (!isConstrained || manualPlayRequested);
+
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    video.playbackRate = 0.8;
-    if (shouldReduceMotion) {
+    video.playbackRate = 0.85;
+
+    if (shouldPlayVideo) {
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          // Ignore browser autoplay interruption or jsdom stub behavior
+        });
+      }
+    } else {
       video.pause();
     }
-  }, [shouldReduceMotion]);
+  }, [shouldPlayVideo]);
 
   const handleQuickRateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,22 +114,39 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
       ref={sectionRef}
       className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#0B1220] pt-28 pb-10 text-white sm:pt-32 sm:pb-12"
     >
-      {/* Full-Bleed Ambient Hero Video with Poster Fallback */}
+      {/* Full-Bleed Instant Poster + Visibility-Gated Adaptive Hero Video */}
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 will-change-transform"
         style={{ y: bgY, scale: bgScale }}
       >
+        <img
+          src="/images/hero-poster.webp"
+          alt=""
+          fetchPriority="high"
+          loading="eager"
+          decoding="sync"
+          className="h-full w-full object-cover object-center opacity-90"
+        />
         <video
           ref={videoRef}
-          autoPlay={!shouldReduceMotion}
+          autoPlay={!isConstrained}
           muted
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
           poster="/images/hero-poster.webp"
-          className="h-full w-full object-cover object-center opacity-90"
+          onCanPlay={() => setIsVideoReady(true)}
+          onLoadedData={() => setIsVideoReady(true)}
+          className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500 ${
+            isVideoReady && (!isConstrained || manualPlayRequested) ? "opacity-90" : "opacity-0"
+          }`}
         >
+          <source
+            media="(max-width: 767px)"
+            src="/videos/hero-freight-mobile.mp4"
+            type="video/mp4"
+          />
           <source src="/videos/hero-freight.mp4" type="video/mp4" />
         </video>
       </motion.div>
@@ -112,9 +195,21 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
                 <span className="h-2 w-2 rounded-full bg-[#D9381E]" aria-hidden="true" />
                 Quick Quote
               </span>
-              <span className="hidden text-xs text-slate-300 sm:inline">
-                Instant lane &amp; 3PL rate inquiry
-              </span>
+              <div className="flex items-center gap-3">
+                {isConstrained && !manualPlayRequested && (
+                  <button
+                    type="button"
+                    onClick={() => setManualPlayRequested(true)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/25 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:border-white/40 hover:bg-white/20"
+                  >
+                    <Play className="h-3 w-3" strokeWidth={2} />
+                    Play reel
+                  </button>
+                )}
+                <span className="hidden text-xs text-slate-300 sm:inline">
+                  Instant lane &amp; 3PL rate inquiry
+                </span>
+              </div>
             </div>
 
             <form

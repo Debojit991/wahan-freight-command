@@ -159,13 +159,25 @@ describe("Wahan India Logistics polished flagship flows", () => {
     expect(uniquePosters.size).toBe(6);
     expect(uniqueVideos.size).toBe(6);
 
+    const heroSection = document.getElementById("top")!;
+    const heroPoster = heroSection.querySelector('img[src="/images/hero-poster.webp"]');
+    const heroVideo = heroSection.querySelector("video");
+    expect(heroPoster).not.toBeNull();
+    expect(heroPoster?.getAttribute("fetchpriority")).toBe("high");
+    expect(heroVideo?.getAttribute("preload")).toBe("metadata");
+    expect(
+      heroVideo?.querySelector('source[src="/videos/hero-freight-mobile.mp4"]'),
+    ).not.toBeNull();
+
     const servicesSection = document.getElementById("services")!;
     const hoverVideos = servicesSection.querySelectorAll("video");
     expect(hoverVideos.length).toBe(6);
     hoverVideos.forEach((v) => {
-      expect(v.getAttribute("preload")).toBe("none");
+      expect(v.getAttribute("preload")).toBe("metadata");
       expect(v.className).toContain("hidden");
       expect(v.className).toContain("md:block");
+      expect(v.className).toContain("pointer-events-none");
+      expect(v.className).toContain("opacity-0");
     });
   }, 15000);
 

@@ -35,8 +35,9 @@ interface BentoCardProps {
   service: ServiceItem;
   index: number;
   isPopped: boolean;
-  onHoverStart: () => void;
-  onHoverEnd: () => void;
+  isVideoPlaying: boolean;
+  onActivate: () => void;
+  onDeactivate: () => void;
   onQuoteService: (serviceId: string) => void;
   className?: string;
 }
@@ -45,8 +46,9 @@ function BentoServiceCard({
   service,
   index,
   isPopped,
-  onHoverStart,
-  onHoverEnd,
+  isVideoPlaying,
+  onActivate,
+  onDeactivate,
   onQuoteService,
   className = "",
 }: BentoCardProps) {
@@ -54,50 +56,27 @@ function BentoServiceCard({
   const Icon = ICON_MAP[service.icon];
   const badgeLabel = SERVICE_SHORT_BADGE[service.id] ?? service.index;
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const pauseTimeoutRef = useRef<number | null>(null);
-  const [isVideoActive, setIsVideoActive] = useState(false);
 
+  // Strict single-card media sync: immediately play when active, pause & reset when inactive
   useEffect(() => {
-    return () => {
-      if (pauseTimeoutRef.current !== null) {
-        window.clearTimeout(pauseTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  const activateCardMedia = () => {
-    onHoverStart();
-    if (shouldReduce) return;
-    if (typeof window !== "undefined" && window.innerWidth < 768) return;
-
-    if (pauseTimeoutRef.current !== null) {
-      window.clearTimeout(pauseTimeoutRef.current);
-      pauseTimeoutRef.current = null;
-    }
-
-    setIsVideoActive(true);
     const video = videoRef.current;
-    if (video) {
+    if (!video) return;
+
+    if (isVideoPlaying) {
       const playPromise = video.play();
       if (playPromise && typeof playPromise.catch === "function") {
         playPromise.catch(() => {
-          // Ignore interrupted playback on quick pointer exit
+          // Ignore autoplay interruption if user moves away quickly or in jsdom
         });
       }
+      return;
     }
-  };
 
-  const deactivateCardMedia = () => {
-    onHoverEnd();
-    setIsVideoActive(false);
-
-    if (pauseTimeoutRef.current !== null) {
-      window.clearTimeout(pauseTimeoutRef.current);
+    video.pause();
+    if (video.currentTime !== 0) {
+      video.currentTime = 0;
     }
-    pauseTimeoutRef.current = window.setTimeout(() => {
-      videoRef.current?.pause();
-    }, 500);
-  };
+  }, [isVideoPlaying]);
 
   return (
     <motion.article
@@ -113,35 +92,36 @@ function BentoServiceCard({
         delay: shouldReduce ? 0 : index * 0.04,
         ease: EASE_EDITORIAL,
       }}
-      onMouseEnter={activateCardMedia}
-      onMouseLeave={deactivateCardMedia}
-      onFocus={activateCardMedia}
+      onMouseEnter={onActivate}
+      onPointerEnter={onActivate}
+      onMouseLeave={onDeactivate}
+      onFocus={onActivate}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          deactivateCardMedia();
+          onDeactivate();
         }
       }}
-      className={`group relative flex flex-col justify-end overflow-hidden rounded-xl border bg-[#0F172A] bg-gradient-to-br from-[#0F172A] to-[#1E293B] text-white transition-shadow duration-500 ${
+      className={`group relative flex flex-col justify-end overflow-hidden rounded-xl border bg-[#0F172A] bg-gradient-to-br from-[#0F172A] to-[#1E293B] text-white transition-shadow duration-300 ${
         isPopped
           ? "z-20 border-[#D9381E] shadow-[0_20px_45px_rgba(11,18,32,0.28)]"
           : "z-0 border-slate-200 shadow-none"
       } ${className}`}
     >
-      {/* Static Poster Image (instant paint & mobile display) */}
+      {/* Always-mounted static poster image (zero blank flash + mobile display) */}
       <img
         src={service.posterImage}
         alt={service.imageAlt}
         loading="eager"
         className={`absolute inset-0 z-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out ${
-          isVideoActive
+          isVideoPlaying
             ? "scale-[1.04]"
             : isPopped
-              ? "scale-108"
+              ? "scale-[1.05]"
               : "scale-100 group-hover:scale-105"
         }`}
       />
 
-      {/* Desktop Hover/Focus Video Layer (lazy-loaded via preload="none") */}
+      {/* Desktop-only hover/focus video layer (metadata preload, opacity-0 when idle) */}
       <video
         ref={videoRef}
         src={service.hoverVideo}
@@ -149,10 +129,10 @@ function BentoServiceCard({
         muted
         loop
         playsInline
-        preload="none"
+        preload="metadata"
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-0 hidden h-full w-full object-cover object-center transition-all duration-500 ease-out md:block ${
-          isVideoActive ? "scale-[1.04] opacity-100" : "scale-100 opacity-0"
+        className={`pointer-events-none absolute inset-0 z-0 hidden h-full w-full object-cover object-center transition-all duration-300 ease-out md:block ${
+          isVideoPlaying ? "scale-[1.04] opacity-100" : "scale-100 opacity-0"
         }`}
       />
 
@@ -163,7 +143,7 @@ function BentoServiceCard({
       />
 
       {/* Top Category Pill & Icon */}
-      <div className="relative z-10 mb-auto flex items-center justify-between p-6">
+      <div className="relative z-10 mb-auto flex items-center justify-between p-5 sm:p-6">
         <div className="flex items-center gap-2">
           <span
             className={`tabular-nums rounded-md border px-2.5 py-1 text-[11px] font-semibold tracking-wider backdrop-blur-md transition-colors duration-300 ${
@@ -174,7 +154,7 @@ function BentoServiceCard({
           >
             {badgeLabel}
           </span>
-          {isVideoActive && (
+          {isVideoPlaying && (
             <span className="hidden items-center gap-1.5 rounded-md border border-white/20 bg-[#0B1220]/80 px-2 py-1 text-[10px] font-semibold tracking-wider text-white/90 uppercase backdrop-blur-md md:inline-flex">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#16A34A]" />
               Live
@@ -263,16 +243,34 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
   const inView = useInView(sectionRef, { amount: "some" });
   const shouldReduce = useReducedMotion();
 
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [poppedIndex, setPoppedIndex] = useState(0);
+  const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
-    if (!inView || isPaused || shouldReduce) return;
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(min-width: 768px)");
+    setIsDesktop(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  // Pause & reset all videos immediately if section scrolls out of view
+  useEffect(() => {
+    if (!inView) {
+      setActiveCardId(null);
+    }
+  }, [inView]);
+
+  // Subtle idle sequential card highlight when no card is hovered/focused
+  useEffect(() => {
+    if (!inView || activeCardId !== null || shouldReduce) return;
     const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % SERVICES.length);
+      setPoppedIndex((prev) => (prev + 1) % SERVICES.length);
     }, 1500);
     return () => window.clearInterval(timer);
-  }, [inView, isPaused, shouldReduce]);
+  }, [inView, activeCardId, shouldReduce]);
 
   const flagshipServices = SERVICES.filter((s) => s.featured);
   const coreServices = SERVICES.filter((s) => !s.featured);
@@ -304,45 +302,66 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
           </div>
         </div>
 
-        {/* Row 1: Two Flagship Cards */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {flagshipServices.map((service, idx) => (
-            <BentoServiceCard
-              key={service.id}
-              service={service}
-              index={idx}
-              isPopped={activeIndex === idx}
-              onHoverStart={() => {
-                setIsPaused(true);
-                setActiveIndex(idx);
-              }}
-              onHoverEnd={() => setIsPaused(false)}
-              onQuoteService={onQuoteService}
-              className="h-[360px] sm:h-[380px] lg:col-span-6"
-            />
-          ))}
-        </div>
+        {/* Shared Hover Container: Ensures activeCardId Clears Cleanly on Leave */}
+        <div onMouseLeave={() => setActiveCardId(null)}>
+          {/* Row 1: Two Flagship Cards */}
+          <div
+            onMouseLeave={() => setActiveCardId(null)}
+            className="grid grid-cols-1 gap-5 lg:grid-cols-12"
+          >
+            {flagshipServices.map((service, idx) => {
+              const isCardActive = activeCardId === service.id;
+              const isPopped = activeCardId !== null ? isCardActive : poppedIndex === idx;
+              return (
+                <BentoServiceCard
+                  key={service.id}
+                  service={service}
+                  index={idx}
+                  isPopped={isPopped}
+                  isVideoPlaying={isCardActive && inView && isDesktop && !shouldReduce}
+                  onActivate={() => {
+                    setActiveCardId(service.id);
+                    setPoppedIndex(idx);
+                  }}
+                  onDeactivate={() => {
+                    setActiveCardId((prev) => (prev === service.id ? null : prev));
+                  }}
+                  onQuoteService={onQuoteService}
+                  className="h-[360px] sm:h-[380px] lg:col-span-6"
+                />
+              );
+            })}
+          </div>
 
-        {/* Row 2: Four 9:16 Portrait Visual Cards */}
-        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {coreServices.map((service, idx) => {
-            const globalIdx = idx + 2;
-            return (
-              <BentoServiceCard
-                key={service.id}
-                service={service}
-                index={globalIdx}
-                isPopped={activeIndex === globalIdx}
-                onHoverStart={() => {
-                  setIsPaused(true);
-                  setActiveIndex(globalIdx);
-                }}
-                onHoverEnd={() => setIsPaused(false)}
-                onQuoteService={onQuoteService}
-                className="aspect-[9/16] w-full"
-              />
-            );
-          })}
+          {/* Row 2: Four 9:16 Portrait Visual Cards */}
+          <div
+            onMouseLeave={() => setActiveCardId(null)}
+            className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            {coreServices.map((service, idx) => {
+              const globalIdx = idx + 2;
+              const isCardActive = activeCardId === service.id;
+              const isPopped = activeCardId !== null ? isCardActive : poppedIndex === globalIdx;
+              return (
+                <BentoServiceCard
+                  key={service.id}
+                  service={service}
+                  index={globalIdx}
+                  isPopped={isPopped}
+                  isVideoPlaying={isCardActive && inView && isDesktop && !shouldReduce}
+                  onActivate={() => {
+                    setActiveCardId(service.id);
+                    setPoppedIndex(globalIdx);
+                  }}
+                  onDeactivate={() => {
+                    setActiveCardId((prev) => (prev === service.id ? null : prev));
+                  }}
+                  onQuoteService={onQuoteService}
+                  className="aspect-[9/16] w-full"
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>
