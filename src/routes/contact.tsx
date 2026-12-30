@@ -15,6 +15,7 @@ export interface ContactSearchParams {
   destination?: string;
   service?: string;
   notes?: string;
+  focus?: string;
 }
 
 export const Route = createFileRoute("/contact")({
@@ -24,12 +25,14 @@ export const Route = createFileRoute("/contact")({
       typeof search["destination"] === "string" ? search["destination"].trim() : undefined;
     const service = typeof search["service"] === "string" ? search["service"].trim() : undefined;
     const notes = typeof search["notes"] === "string" ? search["notes"].trim() : undefined;
+    const focus = typeof search["focus"] === "string" ? search["focus"].trim() : undefined;
 
     return {
       ...(origin ? { origin } : {}),
       ...(destination ? { destination } : {}),
       ...(service ? { service } : {}),
       ...(notes ? { notes } : {}),
+      ...(focus ? { focus } : {}),
     };
   },
   component: ContactPage,
@@ -76,12 +79,33 @@ function ContactPage() {
     }
     if (typeof window === "undefined") return;
     window.requestAnimationFrame(() => {
-      const el = document.getElementById("quote-hub");
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      const target = document.getElementById("quote-form") ?? document.getElementById("quote-hub");
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     });
   };
+
+  // Auto-scroll smoothly down to #quote-form whenever navigated from "Get Rate" or any quote CTA
+  useEffect(() => {
+    const shouldFocusForm = Boolean(
+      search.origin ||
+      search.destination ||
+      search.service ||
+      search.notes ||
+      search.focus === "form",
+    );
+    if (!shouldFocusForm || typeof window === "undefined") return;
+
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById("quote-form") ?? document.getElementById("quote-hub");
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 120);
+
+    return () => window.clearTimeout(timer);
+  }, [search.origin, search.destination, search.service, search.notes, search.focus]);
 
   const handleOpenTracker = (shipmentId?: string) => {
     if (shipmentId && shipmentId.trim().length > 0) {
@@ -117,7 +141,7 @@ function ContactPage() {
           {/* Dedicated Contact Page Banner */}
           <section
             id="top"
-            className="border-b border-white/10 bg-[#0B1220] pt-28 pb-12 text-white sm:pt-32 sm:pb-16"
+            className="border-b border-white/10 bg-[#0B1220] pt-24 pb-10 text-white sm:pt-28 sm:pb-12"
           >
             <div className="container-editorial">
               <RevealBlock immediate yOffset={8}>

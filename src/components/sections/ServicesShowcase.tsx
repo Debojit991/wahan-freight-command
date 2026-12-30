@@ -36,7 +36,6 @@ interface BentoCardProps {
   index: number;
   isPopped: boolean;
   isVideoPlaying: boolean;
-  isDesktop: boolean;
   isHovered: boolean;
   progressKey: string;
   onActivate: () => void;
@@ -50,7 +49,6 @@ function BentoServiceCard({
   index,
   isPopped,
   isVideoPlaying,
-  isDesktop,
   isHovered,
   progressKey,
   onActivate,
@@ -63,6 +61,19 @@ function BentoServiceCard({
   const badgeLabel = SERVICE_SHORT_BADGE[service.id] ?? service.index;
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
+  const attemptPlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {
+        // Ignore browser autoplay interruption or jsdom stub
+      });
+    }
+  };
+
   // Strict single-card media sync: play from 0:00 when popped/active, pause & reset all others
   useEffect(() => {
     const video = videoRef.current;
@@ -71,18 +82,17 @@ function BentoServiceCard({
     if (isVideoPlaying) {
       video.muted = true;
       video.defaultMuted = true;
-      video.currentTime = 0;
-      const playPromise = video.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
-          // Ignore autoplay interruption if card changes quickly or in jsdom
-        });
+      if (video.readyState === 0) {
+        video.load();
+      } else if (video.currentTime !== 0) {
+        video.currentTime = 0;
       }
+      attemptPlay();
       return;
     }
 
     video.pause();
-    if (video.currentTime !== 0) {
+    if (video.readyState >= 1 && video.currentTime !== 0) {
       video.currentTime = 0;
     }
   }, [isVideoPlaying]);
@@ -130,17 +140,24 @@ function BentoServiceCard({
         }`}
       />
 
-      {/* Desktop-only video layer synchronized with popped/hovered card */}
+      {/* Active Video Layer (sits above z-0 poster, beneath z-[2] scrim) */}
       <video
         ref={videoRef}
         src={service.hoverVideo}
         poster={service.posterImage}
+        autoPlay={isVideoPlaying}
         muted
         loop
         playsInline
-        preload={isDesktop ? "auto" : "none"}
+        preload="auto"
+        onCanPlay={() => {
+          if (isVideoPlaying) attemptPlay();
+        }}
+        onLoadedData={() => {
+          if (isVideoPlaying) attemptPlay();
+        }}
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-0 hidden h-full w-full object-cover object-center transition-all duration-300 ease-out md:block ${
+        className={`pointer-events-none absolute inset-0 z-[1] h-full w-full object-cover object-center transition-opacity duration-300 ease-out ${
           isVideoPlaying ? "scale-[1.04] opacity-100" : "scale-100 opacity-0"
         }`}
       />
@@ -148,7 +165,7 @@ function BentoServiceCard({
       {/* Rich Dark Bottom Gradient Scrim Above Image & Video */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-[#0B1220]/95 via-[#0B1220]/55 to-transparent"
+        className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#0B1220]/95 via-[#0B1220]/55 to-transparent"
       />
 
       {/* Top Category Pill & Icon */}
@@ -250,21 +267,35 @@ function BentoServiceCard({
 
 export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const inView = useInView(sectionRef, { amount: "some" });
+  const framerInView = useInView(sectionRef, { amount: "some" });
+  const [observerInView, setObserverInView] = useState(false);
 
   const [autoIndex, setAutoIndex] = useState(0);
   const [cycleTick, setCycleTick] = useState(0);
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
-  const [isDesktop, setIsDesktop] = useState(true);
 
   useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia("(min-width: 768px)");
-    setIsDesktop(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    const section = sectionRef.current;
+    if (!section || typeof IntersectionObserver === "undefined") {
+      setObserverInView(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setObserverInView(entry.isIntersecting);
+        }
+      },
+      { threshold: 0.05 },
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
   }, []);
+
+  const inView = observerInView || framerInView;
 
   // Automatic 4-second showcase loop: pops out each card in sequence & plays its 4s video
   useEffect(() => {
@@ -335,8 +366,7 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
                   service={service}
                   index={idx}
                   isPopped={isCardActive}
-                  isVideoPlaying={isCardActive && isDesktop}
-                  isDesktop={isDesktop}
+                  isVideoPlaying={isCardActive}
                   isHovered={isHovered}
                   progressKey={
                     isHovered ? `hover-${service.id}` : `auto-${service.id}-${cycleTick}`
@@ -370,8 +400,7 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
                   service={service}
                   index={globalIdx}
                   isPopped={isCardActive}
-                  isVideoPlaying={isCardActive && isDesktop}
-                  isDesktop={isDesktop}
+                  isVideoPlaying={isCardActive}
                   isHovered={isHovered}
                   progressKey={
                     isHovered ? `hover-${service.id}` : `auto-${service.id}-${cycleTick}`

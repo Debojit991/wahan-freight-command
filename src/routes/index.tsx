@@ -26,8 +26,10 @@ function Index() {
   const [activeTrackingId, setActiveTrackingId] = useState("WHN-KOL-84920");
   const [activeVerticalId, setActiveVerticalId] = useState(INDUSTRY_VERTICALS[0]!.id);
 
-  // Redirect all "Get Rate" / "Get a Quote" / pre-fill actions cleanly to the dedicated /contact page
-  const redirectToContact = (patch?: Partial<Omit<QuotePrefillPayload, "triggerCount">>) => {
+  // Redirect all "Get Rate" / "Get a Quote" / pre-fill actions cleanly to /contact and focus the form
+  const redirectToContact = (
+    patch?: Partial<Omit<QuotePrefillPayload, "triggerCount">> & { focusForm?: boolean },
+  ) => {
     if (typeof document !== "undefined") {
       document.body.style.overflow = "";
     }
@@ -37,6 +39,7 @@ function Index() {
       ...(patch?.destination ? { destination: patch.destination } : {}),
       ...(patch?.serviceId ? { service: patch.serviceId } : {}),
       ...(patch?.notes ? { notes: patch.notes } : {}),
+      ...(patch?.focusForm ? { focus: "form" } : {}),
     };
 
     void navigate({ to: "/contact", search });
@@ -55,34 +58,42 @@ function Index() {
         <Navbar
           activePage="home"
           onOpenTracker={handleOpenTracker}
-          onRequestQuote={() => redirectToContact()}
+          onRequestQuote={() => redirectToContact({ focusForm: true })}
           onNavigateContact={() => redirectToContact()}
         />
 
         <main className="pb-24 md:pb-0">
-          <HeroCommand onQuickRateSubmit={(payload) => redirectToContact(payload)} />
+          <HeroCommand
+            onQuickRateSubmit={(payload) => redirectToContact({ ...payload, focusForm: true })}
+          />
           <TelemetryStrip />
-          <ServicesShowcase onQuoteService={(serviceId) => redirectToContact({ serviceId })} />
+          <ServicesShowcase
+            onQuoteService={(serviceId) => redirectToContact({ serviceId, focusForm: true })}
+          />
           <WahanEdge />
           <ExecutionProtocol />
-          <NetworkMatrix onShipFromCity={(city) => redirectToContact({ origin: city })} />
+          <NetworkMatrix
+            onShipFromCity={(city) => redirectToContact({ origin: city, focusForm: true })}
+          />
           <IndustriesSection
             activeVerticalId={activeVerticalId}
             onSelectVertical={setActiveVerticalId}
-            onPlanLane={(serviceId, notes) => redirectToContact({ serviceId, notes })}
+            onPlanLane={(serviceId, notes) =>
+              redirectToContact({ serviceId, notes, focusForm: true })
+            }
           />
-          <ControlTowerStrip onRequestQuote={() => redirectToContact()} />
+          <ControlTowerStrip onRequestQuote={() => redirectToContact({ focusForm: true })} />
         </main>
 
         <Footer
-          onSelectService={(serviceId) => redirectToContact({ serviceId })}
+          onSelectService={(serviceId) => redirectToContact({ serviceId, focusForm: true })}
           onSelectVertical={setActiveVerticalId}
-          onRequestQuote={() => redirectToContact()}
+          onRequestQuote={() => redirectToContact({ focusForm: true })}
         />
 
         <MobileActionDock
           onOpenTracker={() => handleOpenTracker()}
-          onRequestQuote={() => redirectToContact()}
+          onRequestQuote={() => redirectToContact({ focusForm: true })}
         />
 
         <TrackingDrawer

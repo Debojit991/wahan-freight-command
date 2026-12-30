@@ -179,7 +179,7 @@ export function QuoteContactHub({ prefill }: QuoteContactHubProps) {
       <ControlTowerStrip />
 
       {/* Unified Request a Freight or 3PL Quote Hub */}
-      <div className="py-14 lg:py-20">
+      <div id="quote-form" className="scroll-mt-24 py-12 sm:scroll-mt-28 lg:py-16">
         <div className="container-editorial">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
             {/* Left 5 Cols: Calm Direct Ledger */}
