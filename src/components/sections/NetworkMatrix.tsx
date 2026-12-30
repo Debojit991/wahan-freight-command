@@ -53,7 +53,6 @@ const HUB_SVG_POSITIONS: Record<string, readonly [number, number]> = {
 export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
   const [selectedHubId, setSelectedHubId] = useState<string>("kolkata");
   const [activeRegion, setActiveRegion] = useState<HubRegionGroup>("eastern");
-  const [isHoverPaused, setIsHoverPaused] = useState(false);
   const [isManualPaused, setIsManualPaused] = useState(false);
   const [cycleKey, setCycleKey] = useState(0);
 
@@ -104,10 +103,9 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
     setSelectedHubId(hub.id);
     setActiveRegion(hub.regionGroup);
     setCycleKey((k) => k + 1);
-    triggerManualInactivityCooldown();
   };
 
-  const isLoopActive = inView && !isHoverPaused && !isManualPaused && !shouldReduce;
+  const isLoopActive = inView && !isManualPaused && !shouldReduce;
 
   // Clean 3000ms auto-cycling loop across East Core -> North & West -> South
   useEffect(() => {
@@ -153,12 +151,8 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
           </div>
         </div>
 
-        {/* Balanced 12-Column Split with Hover Pause Safeguard */}
-        <div
-          onMouseEnter={() => setIsHoverPaused(true)}
-          onMouseLeave={() => setIsHoverPaused(false)}
-          className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8"
-        >
+        {/* Balanced 12-Column Split */}
+        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Left 7 Cols: Zoomed Choropleth India Map Card */}
           <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 sm:p-7 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3.5">
