@@ -47,7 +47,7 @@ export function IndustriesSection({
   return (
     <section
       id="industries"
-      className="border-t border-slate-200 bg-white py-14 text-[#0F172A] lg:py-20"
+      className="scroll-mt-24 border-t border-slate-200 bg-white py-14 text-[#0F172A] lg:py-20"
     >
       <div className="container-editorial">
         {/* Header */}

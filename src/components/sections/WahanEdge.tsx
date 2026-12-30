@@ -21,7 +21,7 @@ export function WahanEdge() {
   return (
     <section
       id="wahan-edge"
-      className="border-y border-slate-200 bg-white py-14 text-[#0F172A] lg:py-[72px]"
+      className="scroll-mt-24 border-y border-slate-200 bg-white py-12 text-[#0F172A] lg:py-[72px]"
     >
       <div className="container-editorial">
         {/* Top Row: Compact 12-Column Split (Clamped Image + Header & Vision/Mission) */}
@@ -146,7 +146,7 @@ export function WahanEdge() {
                   delay: idx * 0.08,
                   ease: EASE_EDITORIAL,
                 }}
-                className={`relative flex flex-col justify-between overflow-hidden rounded-xl border bg-white p-6 transition-all duration-200 hover:border-[#D9381E]/50 hover:shadow-md ${
+                className={`relative flex flex-col justify-between overflow-hidden rounded-xl border bg-white p-5 transition-all duration-200 hover:border-[#D9381E]/50 hover:shadow-md sm:p-6 ${
                   isFeatured ? "border-[#D9381E]/45 ring-1 ring-[#D9381E]/15" : "border-slate-200"
                 }`}
               >

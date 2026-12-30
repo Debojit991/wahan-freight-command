@@ -70,34 +70,37 @@ export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
   }, [mobileOpen]);
 
   const handleNavClick = (href: string) => {
+    document.body.style.overflow = "";
     setMobileOpen(false);
     const id = href.replace("#", "");
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
-    }
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
   };
 
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-40 h-[76px] transition-all duration-300 ${
+        className={`fixed inset-x-0 top-0 z-40 h-[76px] overflow-x-clip transition-all duration-300 ${
           scrolled
             ? "border-b border-slate-200 bg-white/90 text-[#0B1220] backdrop-blur-xl"
             : "border-b border-white/10 bg-transparent text-white"
         }`}
       >
-        <div className="container-editorial flex h-full items-center justify-between">
+        <div className="mx-auto flex h-full w-full max-w-[1360px] items-center justify-between px-4 sm:px-6 lg:px-12">
           {/* Left: Official Wahan India Logistics Brand Logo */}
           <a
             href="#top"
             aria-label={BRAND_INFO.name}
-            className="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9381E]"
+            className="flex shrink-0 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9381E]"
           >
             <img
               src={scrolled ? "/images/wahan-logo-light.png" : "/images/wahan-logo-dark.png"}
               alt={BRAND_INFO.name}
-              className="h-10 w-auto object-contain transition-opacity duration-200 sm:h-11"
+              className="h-7 w-auto object-contain transition-opacity duration-200 sm:h-10 lg:h-11"
             />
           </a>
 
@@ -153,11 +156,11 @@ export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
           </div>
 
           {/* Mobile Controls */}
-          <div className="flex items-center gap-2 lg:hidden">
+          <div className="flex shrink-0 items-center gap-2 lg:hidden">
             <button
               type="button"
               onClick={() => onOpenTracker()}
-              className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium ${
+              className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap ${
                 scrolled
                   ? "border-slate-300 text-[#0B1220]"
                   : "border-white/30 bg-white/10 text-white"
@@ -170,7 +173,7 @@ export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileOpen}
-              className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
+              className={`inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
                 scrolled ? "border-slate-300 text-[#0B1220]" : "border-white/30 text-white"
               }`}
             >
@@ -277,6 +280,7 @@ export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
                   size="md"
                   className="w-full"
                   onClick={() => {
+                    document.body.style.overflow = "";
                     setMobileOpen(false);
                     onRequestQuote();
                   }}

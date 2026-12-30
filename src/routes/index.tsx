@@ -27,11 +27,28 @@ function Index() {
     triggerCount: 0,
   });
 
-  const scrollToQuoteHub = () => {
-    const el = document.getElementById("quote-hub");
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
+  const scrollToQuote = (prefillPatch?: Partial<Omit<QuotePrefillPayload, "triggerCount">>) => {
+    if (typeof document !== "undefined") {
+      document.body.style.overflow = "";
     }
+
+    if (prefillPatch) {
+      setPrefilledQuote((prev) => ({
+        ...prefillPatch,
+        triggerCount: prev.triggerCount + 1,
+      }));
+    }
+
+    if (typeof window === "undefined") return;
+
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById("quote-hub");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        window.location.assign("/#quote-hub");
+      }
+    });
   };
 
   const handleOpenTracker = (shipmentId?: string) => {
@@ -41,59 +58,34 @@ function Index() {
     setTrackingDrawerOpen(true);
   };
 
-  const handleQuoteService = (serviceId: string, notes?: string) => {
-    setPrefilledQuote((prev) => ({
-      serviceId,
-      ...(notes ? { notes } : {}),
-      triggerCount: prev.triggerCount + 1,
-    }));
-    scrollToQuoteHub();
-  };
-
-  const handleShipFromCity = (city: string) => {
-    setPrefilledQuote((prev) => ({
-      origin: city,
-      triggerCount: prev.triggerCount + 1,
-    }));
-    scrollToQuoteHub();
-  };
-
-  const handleQuickRateSubmit = (payload: Omit<QuotePrefillPayload, "triggerCount">) => {
-    setPrefilledQuote((prev) => ({
-      ...payload,
-      triggerCount: prev.triggerCount + 1,
-    }));
-    scrollToQuoteHub();
-  };
-
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-white pb-16 text-[#0F172A] selection:bg-[#D9381E] selection:text-white md:pb-0">
-        <Navbar onOpenTracker={handleOpenTracker} onRequestQuote={scrollToQuoteHub} />
+      <div className="min-h-screen bg-white text-[#0F172A] selection:bg-[#D9381E] selection:text-white">
+        <Navbar onOpenTracker={handleOpenTracker} onRequestQuote={() => scrollToQuote()} />
 
-        <main>
-          <HeroCommand onQuickRateSubmit={handleQuickRateSubmit} />
+        <main className="pb-24 md:pb-0">
+          <HeroCommand onQuickRateSubmit={(payload) => scrollToQuote(payload)} />
           <TelemetryStrip />
-          <ServicesShowcase onQuoteService={(serviceId) => handleQuoteService(serviceId)} />
+          <ServicesShowcase onQuoteService={(serviceId) => scrollToQuote({ serviceId })} />
           <WahanEdge />
           <ExecutionProtocol />
-          <NetworkMatrix onShipFromCity={handleShipFromCity} />
+          <NetworkMatrix onShipFromCity={(city) => scrollToQuote({ origin: city })} />
           <IndustriesSection
             activeVerticalId={activeVerticalId}
             onSelectVertical={setActiveVerticalId}
-            onPlanLane={(serviceId, note) => handleQuoteService(serviceId, note)}
+            onPlanLane={(serviceId, notes) => scrollToQuote({ serviceId, notes })}
           />
           <QuoteContactHub prefill={prefilledQuote} />
         </main>
 
         <Footer
-          onSelectService={(serviceId) => handleQuoteService(serviceId)}
+          onSelectService={(serviceId) => scrollToQuote({ serviceId })}
           onSelectVertical={setActiveVerticalId}
         />
 
         <MobileActionDock
           onOpenTracker={() => handleOpenTracker()}
-          onRequestQuote={scrollToQuoteHub}
+          onRequestQuote={() => scrollToQuote()}
         />
 
         <TrackingDrawer

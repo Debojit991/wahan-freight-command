@@ -46,10 +46,10 @@ export function ExecutionProtocol() {
     <section
       id="protocol"
       ref={sectionRef}
-      className="relative bg-[#0B1220] text-white lg:h-[300vh]"
+      className="relative scroll-mt-24 bg-[#0B1220] text-white lg:h-[300vh]"
     >
       {/* Sticky Pinned Container on Desktop (offset below 76px fixed navbar) */}
-      <div className="flex items-center overflow-x-clip py-14 lg:sticky lg:top-[76px] lg:min-h-[calc(100vh-76px)] lg:py-12">
+      <div className="flex items-center overflow-x-clip py-10 lg:sticky lg:top-[76px] lg:min-h-[calc(100vh-76px)] lg:py-12">
         <div className="container-editorial">
           {/* Header */}
           <div className="grid grid-cols-1 items-end gap-6 border-b border-white/12 pb-6 lg:grid-cols-12 lg:pb-8">
@@ -140,7 +140,7 @@ export function ExecutionProtocol() {
 
             {/* Right 7 Cols: Morphing Live Telemetry Preview Card */}
             <div className="lg:col-span-7">
-              <div className="rounded-xl border border-white/15 bg-[#131C2E] p-6 sm:p-8">
+              <div className="rounded-xl border border-white/15 bg-[#131C2E] p-5 sm:p-8">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
                   <div className="flex items-center gap-2.5">
                     <span className="h-2 w-2 animate-pulse rounded-full bg-[#16A34A] ring-4 ring-[#16A34A]/20" />

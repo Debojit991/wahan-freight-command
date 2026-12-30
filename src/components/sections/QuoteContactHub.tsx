@@ -210,9 +210,9 @@ export function QuoteContactHub({ prefill }: QuoteContactHubProps) {
   };
 
   return (
-    <section id="quote-hub" className="bg-[#F5F6F8] text-[#0F172A]">
+    <section id="quote-hub" className="scroll-mt-24 bg-[#F5F6F8] text-[#0F172A] sm:scroll-mt-28">
       {/* 24/7 Control Tower & Instant Escalation Strip */}
-      <div className="border-y border-white/10 bg-[#0B1220] py-8 text-white">
+      <div className="border-y border-white/10 bg-[#0B1220] py-6 text-white sm:py-8">
         <div className="container-editorial flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
           <div className="flex items-center gap-4">
             <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-[#131C2E] text-[#16A34A]">
@@ -351,7 +351,7 @@ export function QuoteContactHub({ prefill }: QuoteContactHubProps) {
             {/* Right 7 Cols: Uncluttered White B2B Quote Form */}
             <div className="lg:col-span-7">
               <div
-                className={`rounded-xl border bg-white p-6 transition-all duration-300 sm:p-8 lg:p-9 ${
+                className={`rounded-xl border bg-white p-5 transition-all duration-300 sm:p-8 lg:p-9 ${
                   highlightPulse ? "border-[#D9381E] ring-4 ring-[#D9381E]/15" : "border-slate-200"
                 }`}
               >

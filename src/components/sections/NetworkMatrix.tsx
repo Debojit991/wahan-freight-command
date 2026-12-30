@@ -125,7 +125,11 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
   }, [isLoopActive]);
 
   return (
-    <section id="network" ref={sectionRef} className="bg-[#F5F6F8] py-14 text-[#0F172A] lg:py-20">
+    <section
+      id="network"
+      ref={sectionRef}
+      className="scroll-mt-24 bg-[#F5F6F8] py-14 text-[#0F172A] lg:py-20"
+    >
       <div className="container-editorial">
         {/* Header */}
         <div className="grid grid-cols-1 items-end gap-6 pb-8 lg:grid-cols-12 lg:pb-10">
@@ -154,7 +158,7 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
         {/* Balanced 12-Column Split */}
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Left 7 Cols: Zoomed Choropleth India Map Card */}
-          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 sm:p-7 lg:col-span-7">
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-7 lg:p-7">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3.5">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-[#D9381E]" strokeWidth={1.75} />
@@ -175,10 +179,10 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
             </div>
 
             {/* Tightly Cropped India Projection */}
-            <div className="relative flex flex-1 items-center justify-center py-3">
+            <div className="relative flex flex-1 items-center justify-center py-2 sm:py-3">
               <svg
                 viewBox="-14 4 636 680"
-                className="mx-auto h-auto max-h-[540px] w-full"
+                className="mx-auto h-[260px] w-full sm:h-[340px] lg:h-auto lg:max-h-[540px]"
                 role="img"
                 aria-label="State-level choropleth map of India showing Wahan India Logistics operating states and anchor hubs"
               >
@@ -322,6 +326,14 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
                         fontSize="13.5"
                         fontFamily="Inter, sans-serif"
                         fontWeight={isActive ? "700" : "600"}
+                        className={
+                          !isActive &&
+                          (hub.id === "ahmedabad" ||
+                            hub.id === "guwahati" ||
+                            hub.id === "bengaluru")
+                            ? "max-[399px]:hidden"
+                            : undefined
+                        }
                       >
                         {hub.isPrimaryHQ ? `${hub.city} HQ` : hub.city}
                       </text>
@@ -394,7 +406,7 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
           </div>
 
           {/* Right 5 Cols: 3-Second Auto-Cycling Tabs + Hub Cards + Animated Telemetry Box */}
-          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 sm:p-7 lg:col-span-5">
+          <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 sm:p-6 lg:col-span-5 lg:p-7">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
@@ -419,7 +431,7 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
                       role="tab"
                       aria-selected={isSelected}
                       onClick={() => handleRegionSelect(tab.id)}
-                      className={`relative cursor-pointer overflow-hidden rounded-md px-2 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
+                      className={`relative cursor-pointer overflow-hidden rounded-md px-2 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm ${
                         isSelected ? "text-white" : "text-slate-600 hover:text-[#0B1220]"
                       }`}
                     >

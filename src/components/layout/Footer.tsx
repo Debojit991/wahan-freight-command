@@ -122,12 +122,20 @@ export function Footer({ onSelectService, onSelectVertical }: FooterProps) {
               <div className="flex flex-wrap gap-4 pt-2 text-xs">
                 <a
                   href={FOOTER_LEGAL.privacyHref}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToId("quote-hub");
+                  }}
                   className="text-slate-300 underline-offset-4 transition-colors hover:text-white hover:underline"
                 >
                   Privacy Policy
                 </a>
                 <a
                   href={FOOTER_LEGAL.termsHref}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToId("quote-hub");
+                  }}
                   className="text-slate-300 underline-offset-4 transition-colors hover:text-white hover:underline"
                 >
                   Terms of Service
