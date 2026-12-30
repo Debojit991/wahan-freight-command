@@ -155,16 +155,16 @@ describe("Wahan India Logistics polished flagship flows", () => {
     });
   }, 15000);
 
-  it("toggles WahanEdge Vision/Mission, pillars, and ExecutionProtocol stages", async () => {
+  it("toggles WahanEdge Vision/Mission, displays 3-column pillars, and switches ExecutionProtocol stages", async () => {
     render(<TestPageHarness />);
 
     fireEvent.click(screen.getByRole("tab", { name: "Our Mission" }));
     expect(await screen.findByText(/Deliver measurable on-time reliability/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /03.*Reverse Logistics/i }));
-    expect(
-      await screen.findByText(/Structured return pickups from distributors/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Procurement Logistics")).toBeInTheDocument();
+    expect(screen.getByText("Order & WMS Control")).toBeInTheDocument();
+    expect(screen.getByText("Reverse Logistics")).toBeInTheDocument();
+    expect(screen.getByText(/Structured return pickups from distributors/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /03.*Live Corridor GPS/i }));
     expect(await screen.findByText(/Kolkata → Delhi NCR/i)).toBeInTheDocument();

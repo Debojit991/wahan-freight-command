@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import indiaMap from "@svg-maps/india";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import { MapPin } from "lucide-react";
@@ -29,10 +29,10 @@ interface NetworkMatrixProps {
   onShipFromCity: (city: string) => void;
 }
 
-const REGION_TABS: { id: HubRegionGroup; label: string }[] = [
-  { id: "eastern", label: "East Core" },
-  { id: "north-west", label: "North & West" },
-  { id: "south-deccan", label: "South" },
+const REGION_TABS: { id: HubRegionGroup; label: string; anchorHubId: string }[] = [
+  { id: "eastern", label: "East Core", anchorHubId: "kolkata" },
+  { id: "north-west", label: "North & West", anchorHubId: "delhi" },
+  { id: "south-deccan", label: "South", anchorHubId: "hyderabad" },
 ];
 
 // Calibrated SVG positions in @svg-maps/india coordinate frame (0 0 612 696)
@@ -53,9 +53,12 @@ const HUB_SVG_POSITIONS: Record<string, readonly [number, number]> = {
 export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
   const [selectedHubId, setSelectedHubId] = useState<string>("kolkata");
   const [activeRegion, setActiveRegion] = useState<HubRegionGroup>("eastern");
-  const [isPaused, setIsPaused] = useState(false);
+  const [isHoverPaused, setIsHoverPaused] = useState(false);
+  const [isManualPaused, setIsManualPaused] = useState(false);
+  const [cycleKey, setCycleKey] = useState(0);
 
   const sectionRef = useRef<HTMLElement | null>(null);
+  const manualPauseTimerRef = useRef<number | null>(null);
   const inView = useInView(sectionRef, { amount: "some" });
   const shouldReduce = useReducedMotion();
 
@@ -68,30 +71,60 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
   const activeHubStates = new Set(activeHub.stateCodes);
   const operatingStates = new Set(ACTIVE_OPERATING_STATES);
 
-  const handleRegionSelect = (regionId: HubRegionGroup) => {
-    setActiveRegion(regionId);
-    const firstInRegion = NETWORK_HUBS.find((h) => h.regionGroup === regionId);
-    if (firstInRegion) {
-      setSelectedHubId(firstInRegion.id);
+  const triggerManualInactivityCooldown = useCallback(() => {
+    setIsManualPaused(true);
+    if (manualPauseTimerRef.current !== null) {
+      window.clearTimeout(manualPauseTimerRef.current);
     }
+    manualPauseTimerRef.current = window.setTimeout(() => {
+      setIsManualPaused(false);
+      setCycleKey((k) => k + 1);
+    }, 8000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (manualPauseTimerRef.current !== null) {
+        window.clearTimeout(manualPauseTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleRegionSelect = (regionId: HubRegionGroup) => {
+    const tabMeta = REGION_TABS.find((t) => t.id === regionId);
+    setActiveRegion(regionId);
+    if (tabMeta) {
+      setSelectedHubId(tabMeta.anchorHubId);
+    }
+    setCycleKey((k) => k + 1);
+    triggerManualInactivityCooldown();
   };
 
-  // Continuously loop through East Core -> North & West -> South when visible & not hovered
+  const handleHubSelect = (hub: NetworkHub) => {
+    setSelectedHubId(hub.id);
+    setActiveRegion(hub.regionGroup);
+    setCycleKey((k) => k + 1);
+    triggerManualInactivityCooldown();
+  };
+
+  const isLoopActive = inView && !isHoverPaused && !isManualPaused && !shouldReduce;
+
+  // Clean 3000ms auto-cycling loop across East Core -> North & West -> South
   useEffect(() => {
-    if (!inView || isPaused || shouldReduce) return;
+    if (!isLoopActive) return;
+
     const timer = window.setInterval(() => {
       setActiveRegion((prevRegion) => {
         const currentIdx = REGION_TABS.findIndex((t) => t.id === prevRegion);
         const nextTab = REGION_TABS[(currentIdx + 1) % REGION_TABS.length]!;
-        const firstHub = NETWORK_HUBS.find((h) => h.regionGroup === nextTab.id);
-        if (firstHub) {
-          setSelectedHubId(firstHub.id);
-        }
+        setSelectedHubId(nextTab.anchorHubId);
         return nextTab.id;
       });
-    }, 3200);
+      setCycleKey((k) => k + 1);
+    }, 3000);
+
     return () => window.clearInterval(timer);
-  }, [inView, isPaused, shouldReduce]);
+  }, [isLoopActive]);
 
   return (
     <section id="network" ref={sectionRef} className="bg-[#F5F6F8] py-14 text-[#0F172A] lg:py-20">
@@ -120,10 +153,10 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
           </div>
         </div>
 
-        {/* Balanced 12-Column Split */}
+        {/* Balanced 12-Column Split with Hover Pause Safeguard */}
         <div
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
+          onMouseEnter={() => setIsHoverPaused(true)}
+          onMouseLeave={() => setIsHoverPaused(false)}
           className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8"
         >
           {/* Left 7 Cols: Zoomed Choropleth India Map Card */}
@@ -147,7 +180,7 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
               </div>
             </div>
 
-            {/* Tightly Cropped India Projection Filling Card Cleanly */}
+            {/* Tightly Cropped India Projection */}
             <div className="relative flex flex-1 items-center justify-center py-3">
               <svg
                 viewBox="-14 4 636 680"
@@ -250,18 +283,14 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
                       key={hub.id}
                       transform={`translate(${pos[0]}, ${pos[1]})`}
                       className="cursor-pointer"
-                      onClick={() => {
-                        setSelectedHubId(hub.id);
-                        setActiveRegion(hub.regionGroup);
-                      }}
+                      onClick={() => handleHubSelect(hub)}
                       role="button"
                       tabIndex={0}
                       aria-label={`Inspect ${hub.city} hub`}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          setSelectedHubId(hub.id);
-                          setActiveRegion(hub.regionGroup);
+                          handleHubSelect(hub);
                         }
                       }}
                     >
@@ -370,12 +399,17 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
             </div>
           </div>
 
-          {/* Right 5 Cols: Looping Regional Tabs + Hub Cards + Animated Telemetry Box */}
+          {/* Right 5 Cols: 3-Second Auto-Cycling Tabs + Hub Cards + Animated Telemetry Box */}
           <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 sm:p-7 lg:col-span-5">
             <div>
-              <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
-                Filter by Region
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+                  Filter by Region
+                </p>
+                <span className="text-[11px] font-medium text-slate-400">
+                  {isLoopActive ? "Auto-cycling" : "Paused"}
+                </span>
+              </div>
 
               <div
                 role="tablist"
@@ -391,7 +425,7 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
                       role="tab"
                       aria-selected={isSelected}
                       onClick={() => handleRegionSelect(tab.id)}
-                      className={`relative cursor-pointer rounded-md px-2 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                      className={`relative cursor-pointer overflow-hidden rounded-md px-2 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
                         isSelected ? "text-white" : "text-slate-600 hover:text-[#0B1220]"
                       }`}
                     >
@@ -403,6 +437,18 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
                         />
                       )}
                       <span className="relative z-10">{tab.label}</span>
+
+                      {/* 3-Second Progress Indicator Along Bottom Edge of Active Button */}
+                      {isSelected && isLoopActive && (
+                        <motion.span
+                          key={`${activeRegion}-${cycleKey}`}
+                          aria-hidden="true"
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{ duration: 3, ease: "linear" }}
+                          className="absolute inset-x-0 bottom-0 z-20 h-[2px] origin-left bg-[#D9381E]"
+                        />
+                      )}
                     </button>
                   );
                 })}
@@ -422,7 +468,7 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
                         delay: idx * 0.035,
                         ease: EASE_EDITORIAL,
                       }}
-                      onClick={() => setSelectedHubId(hub.id)}
+                      onClick={() => handleHubSelect(hub)}
                       className={`w-full cursor-pointer rounded-xl border p-3.5 text-left transition-all duration-200 ${
                         isSelected
                           ? "border-[#D9381E] bg-[#D9381E]/[0.04]"
