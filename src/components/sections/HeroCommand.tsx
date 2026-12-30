@@ -42,7 +42,6 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
 
   const [isDesktop, setIsDesktop] = useState(true);
   const [isSaveData, setIsSaveData] = useState(false);
-  const [prefersReduced, setPrefersReduced] = useState(false);
   const [manualPlayRequested, setManualPlayRequested] = useState(false);
   const [isHeroInView, setIsHeroInView] = useState(true);
   const [isVideoReady, setIsVideoReady] = useState(false);
@@ -59,14 +58,8 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
     const onDesktopChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
     desktopMq.addEventListener("change", onDesktopChange);
 
-    const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReduced(motionMq.matches);
-    const onMotionChange = (e: MediaQueryListEvent) => setPrefersReduced(e.matches);
-    motionMq.addEventListener("change", onMotionChange);
-
     return () => {
       desktopMq.removeEventListener("change", onDesktopChange);
-      motionMq.removeEventListener("change", onMotionChange);
     };
   }, []);
 
@@ -88,13 +81,20 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
     return () => observer.disconnect();
   }, []);
 
-  const isConstrained = isSaveData || prefersReduced || Boolean(shouldReduceMotion);
-  const shouldPlayVideo = isHeroInView && (!isConstrained || manualPlayRequested);
+  const isConstrained = isSaveData;
+  const shouldPlayVideo = isHeroInView && (!isSaveData || manualPlayRequested);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+
+    video.muted = true;
+    video.defaultMuted = true;
     video.playbackRate = 0.85;
+
+    if (video.readyState >= 2) {
+      setIsVideoReady(true);
+    }
 
     if (shouldPlayVideo) {
       const playPromise = video.play();
@@ -106,7 +106,7 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
     } else {
       video.pause();
     }
-  }, [shouldPlayVideo]);
+  }, [shouldPlayVideo, isDesktop]);
 
   const handleQuickRateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,7 +127,7 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 will-change-transform"
-        style={{ y: bgY, scale: bgScale }}
+        style={shouldReduceMotion ? {} : { y: bgY, scale: bgScale }}
       >
         <img
           src="/images/hero-poster.webp"
@@ -147,6 +147,7 @@ export function HeroCommand({ onQuickRateSubmit }: HeroCommandProps) {
           poster="/images/hero-poster.webp"
           onCanPlay={() => setIsVideoReady(true)}
           onLoadedData={() => setIsVideoReady(true)}
+          onPlaying={() => setIsVideoReady(true)}
           className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500 ${
             isVideoReady && (!isConstrained || manualPlayRequested) ? "opacity-100" : "opacity-0"
           }`}

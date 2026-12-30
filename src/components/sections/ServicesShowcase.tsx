@@ -36,6 +36,7 @@ interface BentoCardProps {
   index: number;
   isPopped: boolean;
   isVideoPlaying: boolean;
+  isDesktop: boolean;
   onActivate: () => void;
   onDeactivate: () => void;
   onQuoteService: (serviceId: string) => void;
@@ -47,6 +48,7 @@ function BentoServiceCard({
   index,
   isPopped,
   isVideoPlaying,
+  isDesktop,
   onActivate,
   onDeactivate,
   onQuoteService,
@@ -57,16 +59,19 @@ function BentoServiceCard({
   const badgeLabel = SERVICE_SHORT_BADGE[service.id] ?? service.index;
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  // Strict single-card media sync: immediately play when active, pause & reset when inactive
+  // Strict single-card media sync: play from 0:00 when popped/active, pause & reset all others
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
     if (isVideoPlaying) {
+      video.muted = true;
+      video.defaultMuted = true;
+      video.currentTime = 0;
       const playPromise = video.play();
       if (playPromise && typeof playPromise.catch === "function") {
         playPromise.catch(() => {
-          // Ignore autoplay interruption if user moves away quickly or in jsdom
+          // Ignore autoplay interruption if card changes quickly or in jsdom
         });
       }
       return;
@@ -83,12 +88,12 @@ function BentoServiceCard({
       initial={shouldReduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
       whileInView={{
         opacity: 1,
-        y: isPopped && !shouldReduce ? -6 : 0,
-        scale: isPopped && !shouldReduce ? 1.03 : 1,
+        y: isPopped ? -6 : 0,
+        scale: isPopped ? 1.03 : 1,
       }}
       viewport={VIEWPORT_ONCE}
       transition={{
-        duration: shouldReduce ? 0 : 0.48,
+        duration: 0.42,
         delay: shouldReduce ? 0 : index * 0.04,
         ease: EASE_EDITORIAL,
       }}
@@ -101,7 +106,7 @@ function BentoServiceCard({
           onDeactivate();
         }
       }}
-      className={`group relative flex flex-col justify-end overflow-hidden rounded-xl border bg-[#0F172A] bg-gradient-to-br from-[#0F172A] to-[#1E293B] text-white transition-shadow duration-300 ${
+      className={`group relative flex flex-col justify-end overflow-hidden rounded-xl border bg-[#0F172A] bg-gradient-to-br from-[#0F172A] to-[#1E293B] text-white transition-all duration-300 ${
         isPopped
           ? "z-20 border-[#D9381E] shadow-[0_20px_45px_rgba(11,18,32,0.28)]"
           : "z-0 border-slate-200 shadow-none"
@@ -121,7 +126,7 @@ function BentoServiceCard({
         }`}
       />
 
-      {/* Desktop-only hover/focus video layer (metadata preload, opacity-0 when idle) */}
+      {/* Desktop-only video layer synchronized with popped/hovered card */}
       <video
         ref={videoRef}
         src={service.hoverVideo}
@@ -129,7 +134,7 @@ function BentoServiceCard({
         muted
         loop
         playsInline
-        preload="metadata"
+        preload={isDesktop ? "auto" : "none"}
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 z-0 hidden h-full w-full object-cover object-center transition-all duration-300 ease-out md:block ${
           isVideoPlaying ? "scale-[1.04] opacity-100" : "scale-100 opacity-0"
@@ -233,10 +238,10 @@ function BentoServiceCard({
 export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const inView = useInView(sectionRef, { amount: "some" });
-  const shouldReduce = useReducedMotion();
 
-  const [activeCardId, setActiveCardId] = useState<string | null>(null);
-  const [isDesktop, setIsDesktop] = useState(false);
+  const [autoIndex, setAutoIndex] = useState(0);
+  const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
+  const [isDesktop, setIsDesktop] = useState(true);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -247,12 +252,23 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // Pause & reset all videos immediately if section scrolls out of view
+  // Automatic 4-second showcase loop: pops out each card in sequence & plays its 4s video
+  useEffect(() => {
+    if (!inView || hoveredCardId !== null) return;
+    const timer = window.setInterval(() => {
+      setAutoIndex((prev) => (prev + 1) % SERVICES.length);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [inView, hoveredCardId]);
+
+  // Clear hover override and pause/reset all videos when section leaves viewport
   useEffect(() => {
     if (!inView) {
-      setActiveCardId(null);
+      setHoveredCardId(null);
     }
   }, [inView]);
+
+  const activeCardId = inView ? (hoveredCardId ?? SERVICES[autoIndex]!.id) : null;
 
   const flagshipServices = SERVICES.filter((s) => s.featured);
   const coreServices = SERVICES.filter((s) => !s.featured);
@@ -288,11 +304,11 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
           </div>
         </div>
 
-        {/* Unified activeCardId Container: Popped State & Active Video Playback Always Match */}
-        <div onMouseLeave={() => setActiveCardId(null)}>
+        {/* Unified Showcase Container: Auto-cycles 4s per card & honors hover override */}
+        <div onMouseLeave={() => setHoveredCardId(null)}>
           {/* Row 1: Two Flagship Cards */}
           <div
-            onMouseLeave={() => setActiveCardId(null)}
+            onMouseLeave={() => setHoveredCardId(null)}
             className="grid grid-cols-1 gap-5 lg:grid-cols-12"
           >
             {flagshipServices.map((service, idx) => {
@@ -303,10 +319,14 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
                   service={service}
                   index={idx}
                   isPopped={isCardActive}
-                  isVideoPlaying={isCardActive && inView && isDesktop && !shouldReduce}
-                  onActivate={() => setActiveCardId(service.id)}
+                  isVideoPlaying={isCardActive && isDesktop}
+                  isDesktop={isDesktop}
+                  onActivate={() => {
+                    setHoveredCardId(service.id);
+                    setAutoIndex(idx);
+                  }}
                   onDeactivate={() => {
-                    setActiveCardId((prev) => (prev === service.id ? null : prev));
+                    setHoveredCardId((prev) => (prev === service.id ? null : prev));
                   }}
                   onQuoteService={onQuoteService}
                   className="h-[360px] sm:h-[380px] lg:col-span-6"
@@ -317,7 +337,7 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
 
           {/* Row 2: Four 9:16 Portrait Visual Cards */}
           <div
-            onMouseLeave={() => setActiveCardId(null)}
+            onMouseLeave={() => setHoveredCardId(null)}
             className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
           >
             {coreServices.map((service, idx) => {
@@ -329,10 +349,14 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
                   service={service}
                   index={globalIdx}
                   isPopped={isCardActive}
-                  isVideoPlaying={isCardActive && inView && isDesktop && !shouldReduce}
-                  onActivate={() => setActiveCardId(service.id)}
+                  isVideoPlaying={isCardActive && isDesktop}
+                  isDesktop={isDesktop}
+                  onActivate={() => {
+                    setHoveredCardId(service.id);
+                    setAutoIndex(globalIdx);
+                  }}
                   onDeactivate={() => {
-                    setActiveCardId((prev) => (prev === service.id ? null : prev));
+                    setHoveredCardId((prev) => (prev === service.id ? null : prev));
                   }}
                   onQuoteService={onQuoteService}
                   className="aspect-[9/16] w-full"
