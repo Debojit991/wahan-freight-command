@@ -153,6 +153,20 @@ describe("Wahan India Logistics polished flagship flows", () => {
       const serviceSelect = document.getElementById("rfq-service") as HTMLSelectElement;
       expect(serviceSelect.value).toBe(SERVICES[5]!.id);
     });
+
+    const uniquePosters = new Set(SERVICES.map((s) => s.posterImage));
+    const uniqueVideos = new Set(SERVICES.map((s) => s.hoverVideo));
+    expect(uniquePosters.size).toBe(6);
+    expect(uniqueVideos.size).toBe(6);
+
+    const servicesSection = document.getElementById("services")!;
+    const hoverVideos = servicesSection.querySelectorAll("video");
+    expect(hoverVideos.length).toBe(6);
+    hoverVideos.forEach((v) => {
+      expect(v.getAttribute("preload")).toBe("none");
+      expect(v.className).toContain("hidden");
+      expect(v.className).toContain("md:block");
+    });
   }, 15000);
 
   it("toggles WahanEdge Vision/Mission, displays 3-column pillars, and switches ExecutionProtocol stages", async () => {

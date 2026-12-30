@@ -53,6 +53,51 @@ function BentoServiceCard({
   const shouldReduce = useReducedMotion();
   const Icon = ICON_MAP[service.icon];
   const badgeLabel = SERVICE_SHORT_BADGE[service.id] ?? service.index;
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const pauseTimeoutRef = useRef<number | null>(null);
+  const [isVideoActive, setIsVideoActive] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (pauseTimeoutRef.current !== null) {
+        window.clearTimeout(pauseTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const activateCardMedia = () => {
+    onHoverStart();
+    if (shouldReduce) return;
+    if (typeof window !== "undefined" && window.innerWidth < 768) return;
+
+    if (pauseTimeoutRef.current !== null) {
+      window.clearTimeout(pauseTimeoutRef.current);
+      pauseTimeoutRef.current = null;
+    }
+
+    setIsVideoActive(true);
+    const video = videoRef.current;
+    if (video) {
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          // Ignore interrupted playback on quick pointer exit
+        });
+      }
+    }
+  };
+
+  const deactivateCardMedia = () => {
+    onHoverEnd();
+    setIsVideoActive(false);
+
+    if (pauseTimeoutRef.current !== null) {
+      window.clearTimeout(pauseTimeoutRef.current);
+    }
+    pauseTimeoutRef.current = window.setTimeout(() => {
+      videoRef.current?.pause();
+    }, 500);
+  };
 
   return (
     <motion.article
@@ -68,41 +113,74 @@ function BentoServiceCard({
         delay: shouldReduce ? 0 : index * 0.04,
         ease: EASE_EDITORIAL,
       }}
-      onMouseEnter={onHoverStart}
-      onMouseLeave={onHoverEnd}
+      onMouseEnter={activateCardMedia}
+      onMouseLeave={deactivateCardMedia}
+      onFocus={activateCardMedia}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          deactivateCardMedia();
+        }
+      }}
       className={`group relative flex flex-col justify-end overflow-hidden rounded-xl border bg-[#0F172A] bg-gradient-to-br from-[#0F172A] to-[#1E293B] text-white transition-shadow duration-500 ${
         isPopped
           ? "z-20 border-[#D9381E] shadow-[0_20px_45px_rgba(11,18,32,0.28)]"
           : "z-0 border-slate-200 shadow-none"
       } ${className}`}
     >
-      {/* Verified Local Editorial Freight Photo */}
+      {/* Static Poster Image (instant paint & mobile display) */}
       <img
-        src={service.image}
+        src={service.posterImage}
         alt={service.imageAlt}
         loading="eager"
         className={`absolute inset-0 z-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out ${
-          isPopped ? "scale-108" : "scale-100 group-hover:scale-105"
+          isVideoActive
+            ? "scale-[1.04]"
+            : isPopped
+              ? "scale-108"
+              : "scale-100 group-hover:scale-105"
         }`}
       />
 
-      {/* Rich Dark Bottom Gradient Scrim */}
+      {/* Desktop Hover/Focus Video Layer (lazy-loaded via preload="none") */}
+      <video
+        ref={videoRef}
+        src={service.hoverVideo}
+        poster={service.posterImage}
+        muted
+        loop
+        playsInline
+        preload="none"
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 z-0 hidden h-full w-full object-cover object-center transition-all duration-500 ease-out md:block ${
+          isVideoActive ? "scale-[1.04] opacity-100" : "scale-100 opacity-0"
+        }`}
+      />
+
+      {/* Rich Dark Bottom Gradient Scrim Above Image & Video */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-t from-[#0B1220]/95 via-[#0B1220]/60 to-[#0B1220]/20"
+        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-[#0B1220]/95 via-[#0B1220]/55 to-transparent"
       />
 
       {/* Top Category Pill & Icon */}
       <div className="relative z-10 mb-auto flex items-center justify-between p-6">
-        <span
-          className={`tabular-nums rounded-md border px-2.5 py-1 text-[11px] font-semibold tracking-wider backdrop-blur-md transition-colors duration-300 ${
-            isPopped
-              ? "border-[#D9381E] bg-[#D9381E] text-white"
-              : "border-white/20 bg-[#0B1220]/75 text-white"
-          }`}
-        >
-          {badgeLabel}
-        </span>
+        <div className="flex items-center gap-2">
+          <span
+            className={`tabular-nums rounded-md border px-2.5 py-1 text-[11px] font-semibold tracking-wider backdrop-blur-md transition-colors duration-300 ${
+              isPopped
+                ? "border-[#D9381E] bg-[#D9381E] text-white"
+                : "border-white/20 bg-[#0B1220]/75 text-white"
+            }`}
+          >
+            {badgeLabel}
+          </span>
+          {isVideoActive && (
+            <span className="hidden items-center gap-1.5 rounded-md border border-white/20 bg-[#0B1220]/80 px-2 py-1 text-[10px] font-semibold tracking-wider text-white/90 uppercase backdrop-blur-md md:inline-flex">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#16A34A]" />
+              Live
+            </span>
+          )}
+        </div>
         <span
           className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border backdrop-blur-md transition-colors duration-300 ${
             isPopped

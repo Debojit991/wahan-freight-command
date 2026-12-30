@@ -14,7 +14,8 @@ export interface ServiceItem {
   title: string;
   shortTitle: string;
   tagline: string;
-  image: string;
+  posterImage: string;
+  hoverVideo: string;
   imageAlt: string;
   summary: string;
   highlights: readonly [string, string, string];
@@ -200,8 +201,9 @@ export const SERVICES: ServiceItem[] = [
     title: "Warehousing & WMS",
     shortTitle: "Warehousing",
     tagline: "Built-to-Suit & Multi-User Fulfillment",
-    image: "/images/service-warehouse.webp",
-    imageAlt: "High-bay racked fulfillment warehouse interior",
+    posterImage: "/images/service-wms.webp",
+    hoverVideo: "/videos/service-wms.mp4",
+    imageAlt: "High-bay racked fulfillment warehouse aisle",
     summary:
       "Dedicated and shared fulfillment centers running SAP-compatible FIFO/FEFO batch control and HHT barcode inventory tracking.",
     highlights: ["SAP FIFO / FEFO", "HHT & Barcode Bins", "Kitting & Cycle Counts"],
@@ -214,8 +216,9 @@ export const SERVICES: ServiceItem[] = [
     title: "Pan-India Transportation & TMS",
     shortTitle: "Transportation",
     tagline: "Primary, Middle-Mile & Reverse Fleet",
-    image: "/images/service-transport.webp",
-    imageAlt: "Heavy containerized freight truck on Indian expressway at dusk",
+    posterImage: "/images/service-tms.webp",
+    hoverVideo: "/videos/service-tms.mp4",
+    imageAlt: "Wahan India containerized freight truck on expressway at dusk",
     summary:
       "Containerized and open-fleet highway haulage across ambient and reefer lanes with live GPS and mobile e-PoD confirmation.",
     highlights: ["Live GPS & Geofence", "Mobile e-PoD Sign-Off", "Dedicated & Ad-Hoc"],
@@ -228,8 +231,9 @@ export const SERVICES: ServiceItem[] = [
     title: "Carrying & Forwarding (CFA)",
     shortTitle: "CFA Operations",
     tagline: "Rail Sidings & Compliant Stockyards",
-    image: "/images/service-cfa-rail.webp",
-    imageAlt: "Industrial cargo rail siding and freight yard loading operation",
+    posterImage: "/images/service-cfa.webp",
+    hoverVideo: "/videos/service-cfa.mp4",
+    imageAlt: "Industrial railway siding and container freight yard loading operation",
     summary:
       "Bulk railway wagon unloading, safety-compliant depot management, and order-verified dealer dispatch.",
     highlights: ["Siding Clearance", "High-Load Stockyards", "Dealer Dispatch"],
@@ -242,8 +246,9 @@ export const SERVICES: ServiceItem[] = [
     title: "Integrated 3PL Management",
     shortTitle: "Integrated 3PL",
     tagline: "Single-SLA Factory-to-Market",
-    image: "/images/hero-terminal.webp",
-    imageAlt: "Aerial view of modern intermodal container logistics terminal",
+    posterImage: "/images/service-3pl.webp",
+    hoverVideo: "/videos/service-3pl.mp4",
+    imageAlt: "Automated 3PL fulfillment conveyor with laser barcode scanning",
     summary:
       "Unified inbound-to-outbound operations with festive surge forecasting and trained dock teams under one contract.",
     highlights: ["Surge Forecasting", "Flexible Workforce", "Single-SLA Control"],
@@ -256,8 +261,9 @@ export const SERVICES: ServiceItem[] = [
     title: "Value-Added Services (VAS)",
     shortTitle: "Value-Added Services",
     tagline: "24/7 Control Room & Last-Mile",
-    image: "/images/hero-corridor.webp",
-    imageAlt: "Evening freight corridor and intermodal logistics hub",
+    posterImage: "/images/service-vas.webp",
+    hoverVideo: "/videos/service-vas.mp4",
+    imageAlt: "24/7 logistics control tower operator with live route maps and HHT scanner",
     summary:
       "Protective fragile packaging, priority home delivery, urban runner fleets, and 24/7 Decision Support oversight.",
     highlights: ["24/7 DSS Control Room", "Fragile Crating", "Urban Runner Fleet"],
@@ -270,8 +276,9 @@ export const SERVICES: ServiceItem[] = [
     title: "Agri & Cold-Chain Logistics",
     shortTitle: "Agri & Cold-Chain",
     tagline: "Reefer & Ambient Crop Corridors",
-    image: "/images/service-coldchain.webp",
-    imageAlt: "Temperature-controlled cold-chain loading dock with reefer fleet",
+    posterImage: "/images/service-coldchain.webp",
+    hoverVideo: "/videos/service-coldchain.mp4",
+    imageAlt: "Temperature-controlled cold-chain loading dock with reefer trailers",
     summary:
       "Temperature-disciplined distribution connecting seed-processing plants, cold vaults, and regional grocery networks.",
     highlights: ["Cold & Ambient Lanes", "Seed Plant Handling", "Farm-to-Market"],
