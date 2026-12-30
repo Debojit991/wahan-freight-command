@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import indiaMap from "@svg-maps/india";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import { MapPin } from "lucide-react";
 import {
   ACTIVE_OPERATING_STATES,
@@ -53,6 +53,11 @@ const HUB_SVG_POSITIONS: Record<string, readonly [number, number]> = {
 export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
   const [selectedHubId, setSelectedHubId] = useState<string>("kolkata");
   const [activeRegion, setActiveRegion] = useState<HubRegionGroup>("eastern");
+  const [isPaused, setIsPaused] = useState(false);
+
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const inView = useInView(sectionRef, { amount: "some" });
+  const shouldReduce = useReducedMotion();
 
   const activeHub: NetworkHub =
     NETWORK_HUBS.find((h) => h.id === selectedHubId) ?? NETWORK_HUBS[0]!;
@@ -71,8 +76,25 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
     }
   };
 
+  // Continuously loop through East Core -> North & West -> South when visible & not hovered
+  useEffect(() => {
+    if (!inView || isPaused || shouldReduce) return;
+    const timer = window.setInterval(() => {
+      setActiveRegion((prevRegion) => {
+        const currentIdx = REGION_TABS.findIndex((t) => t.id === prevRegion);
+        const nextTab = REGION_TABS[(currentIdx + 1) % REGION_TABS.length]!;
+        const firstHub = NETWORK_HUBS.find((h) => h.regionGroup === nextTab.id);
+        if (firstHub) {
+          setSelectedHubId(firstHub.id);
+        }
+        return nextTab.id;
+      });
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, [inView, isPaused, shouldReduce]);
+
   return (
-    <section id="network" className="bg-[#F5F6F8] py-14 text-[#0F172A] lg:py-20">
+    <section id="network" ref={sectionRef} className="bg-[#F5F6F8] py-14 text-[#0F172A] lg:py-20">
       <div className="container-editorial">
         {/* Header */}
         <div className="grid grid-cols-1 items-end gap-6 pb-8 lg:grid-cols-12 lg:pb-10">
@@ -99,7 +121,11 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
         </div>
 
         {/* Balanced 12-Column Split */}
-        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
+        <div
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-8"
+        >
           {/* Left 7 Cols: Zoomed Choropleth India Map Card */}
           <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 sm:p-7 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3.5">
@@ -280,7 +306,7 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
                   );
                 })}
 
-                {/* Feeder Hub Pin (when selected from regional card) */}
+                {/* Feeder Hub Pin */}
                 {!activeHub.isMapAnchor &&
                   (() => {
                     const pos = HUB_SVG_POSITIONS[activeHub.id];
@@ -344,7 +370,7 @@ export function NetworkMatrix({ onShipFromCity }: NetworkMatrixProps) {
             </div>
           </div>
 
-          {/* Right 5 Cols: Regional Tabs + Hub Cards + Animated Telemetry Box */}
+          {/* Right 5 Cols: Looping Regional Tabs + Hub Cards + Animated Telemetry Box */}
           <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 sm:p-7 lg:col-span-5">
             <div>
               <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">

@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import { Layers, ShieldCheck, Snowflake, TrainFront, Truck, Warehouse } from "lucide-react";
 import { SERVICES, type ServiceIconKey, type ServiceItem } from "@/data/siteConfig";
 import {
@@ -33,11 +34,22 @@ const SERVICE_SHORT_BADGE: Record<string, string> = {
 interface BentoCardProps {
   service: ServiceItem;
   index: number;
+  isPopped: boolean;
+  onHoverStart: () => void;
+  onHoverEnd: () => void;
   onQuoteService: (serviceId: string) => void;
   className?: string;
 }
 
-function BentoServiceCard({ service, index, onQuoteService, className = "" }: BentoCardProps) {
+function BentoServiceCard({
+  service,
+  index,
+  isPopped,
+  onHoverStart,
+  onHoverEnd,
+  onQuoteService,
+  className = "",
+}: BentoCardProps) {
   const shouldReduce = useReducedMotion();
   const Icon = ICON_MAP[service.icon];
   const badgeLabel = SERVICE_SHORT_BADGE[service.id] ?? service.index;
@@ -45,24 +57,36 @@ function BentoServiceCard({ service, index, onQuoteService, className = "" }: Be
   return (
     <motion.article
       initial={shouldReduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      whileInView={{
+        opacity: 1,
+        y: isPopped && !shouldReduce ? -6 : 0,
+        scale: isPopped && !shouldReduce ? 1.03 : 1,
+      }}
       viewport={VIEWPORT_ONCE}
       transition={{
-        duration: shouldReduce ? 0 : 0.65,
-        delay: shouldReduce ? 0 : index * 0.06,
+        duration: shouldReduce ? 0 : 0.48,
+        delay: shouldReduce ? 0 : index * 0.04,
         ease: EASE_EDITORIAL,
       }}
-      className={`group relative flex flex-col justify-end overflow-hidden rounded-xl border border-slate-200 bg-[#0F172A] bg-gradient-to-br from-[#0F172A] to-[#1E293B] text-white ${className}`}
+      onMouseEnter={onHoverStart}
+      onMouseLeave={onHoverEnd}
+      className={`group relative flex flex-col justify-end overflow-hidden rounded-xl border bg-[#0F172A] bg-gradient-to-br from-[#0F172A] to-[#1E293B] text-white transition-shadow duration-500 ${
+        isPopped
+          ? "z-20 border-[#D9381E] shadow-[0_20px_45px_rgba(11,18,32,0.28)]"
+          : "z-0 border-slate-200 shadow-none"
+      } ${className}`}
     >
       {/* Verified Local Editorial Freight Photo */}
       <img
         src={service.image}
         alt={service.imageAlt}
         loading="eager"
-        className="absolute inset-0 z-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+        className={`absolute inset-0 z-0 h-full w-full object-cover object-center transition-transform duration-700 ease-out ${
+          isPopped ? "scale-108" : "scale-100 group-hover:scale-105"
+        }`}
       />
 
-      {/* Rich Dark Bottom Gradient Scrim for Guaranteed Contrast */}
+      {/* Rich Dark Bottom Gradient Scrim */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-t from-[#0B1220]/95 via-[#0B1220]/60 to-[#0B1220]/20"
@@ -70,10 +94,22 @@ function BentoServiceCard({ service, index, onQuoteService, className = "" }: Be
 
       {/* Top Category Pill & Icon */}
       <div className="relative z-10 mb-auto flex items-center justify-between p-6">
-        <span className="tabular-nums rounded-md border border-white/20 bg-[#0B1220]/75 px-2.5 py-1 text-[11px] font-semibold tracking-wider text-white backdrop-blur-md">
+        <span
+          className={`tabular-nums rounded-md border px-2.5 py-1 text-[11px] font-semibold tracking-wider backdrop-blur-md transition-colors duration-300 ${
+            isPopped
+              ? "border-[#D9381E] bg-[#D9381E] text-white"
+              : "border-white/20 bg-[#0B1220]/75 text-white"
+          }`}
+        >
           {badgeLabel}
         </span>
-        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-[#0B1220]/70 text-white backdrop-blur-md transition-colors duration-200 group-hover:border-[#D9381E] group-hover:bg-[#D9381E]">
+        <span
+          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border backdrop-blur-md transition-colors duration-300 ${
+            isPopped
+              ? "border-[#D9381E] bg-[#D9381E] text-white"
+              : "border-white/20 bg-[#0B1220]/70 text-white group-hover:border-[#D9381E] group-hover:bg-[#D9381E]"
+          }`}
+        >
           <Icon className="h-4 w-4" strokeWidth={1.5} />
         </span>
       </div>
@@ -113,7 +149,9 @@ function BentoServiceCard({ service, index, onQuoteService, className = "" }: Be
           <button
             type="button"
             onClick={() => onQuoteService(service.id)}
-            className="group/btn inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-white transition-colors hover:text-[#F15A3F]"
+            className={`group/btn inline-flex cursor-pointer items-center gap-2 text-sm font-semibold transition-colors ${
+              isPopped ? "text-[#F15A3F]" : "text-white hover:text-[#F15A3F]"
+            }`}
           >
             <span>Quote Service</span>
             <span
@@ -131,21 +169,38 @@ function BentoServiceCard({ service, index, onQuoteService, className = "" }: Be
         </div>
       </div>
 
-      {/* Subtle Rising Bottom Accent Hairline */}
+      {/* Bottom Accent Hairline */}
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 z-20 h-[3px] origin-left scale-x-0 bg-[#D9381E] transition-transform duration-300 ease-out group-hover:scale-x-100"
+        className={`absolute inset-x-0 bottom-0 z-20 h-[3px] origin-left bg-[#D9381E] transition-transform duration-300 ease-out ${
+          isPopped ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+        }`}
       />
     </motion.article>
   );
 }
 
 export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const inView = useInView(sectionRef, { amount: "some" });
+  const shouldReduce = useReducedMotion();
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    if (!inView || isPaused || shouldReduce) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % SERVICES.length);
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [inView, isPaused, shouldReduce]);
+
   const flagshipServices = SERVICES.filter((s) => s.featured);
   const coreServices = SERVICES.filter((s) => !s.featured);
 
   return (
-    <section id="services" className="bg-[#F5F6F8] py-14 text-[#0F172A] lg:py-20">
+    <section id="services" ref={sectionRef} className="bg-[#F5F6F8] py-14 text-[#0F172A] lg:py-20">
       <div className="container-editorial">
         {/* Top Editorial Header */}
         <div className="grid grid-cols-1 items-end gap-6 pb-8 lg:grid-cols-12 lg:pb-10">
@@ -171,30 +226,45 @@ export function ServicesShowcase({ onQuoteService }: ServicesShowcaseProps) {
           </div>
         </div>
 
-        {/* Row 1: Two Flagship Cards (h-[380px]) */}
+        {/* Row 1: Two Flagship Cards */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {flagshipServices.map((service, idx) => (
             <BentoServiceCard
               key={service.id}
               service={service}
               index={idx}
+              isPopped={activeIndex === idx}
+              onHoverStart={() => {
+                setIsPaused(true);
+                setActiveIndex(idx);
+              }}
+              onHoverEnd={() => setIsPaused(false)}
               onQuoteService={onQuoteService}
               className="h-[360px] sm:h-[380px] lg:col-span-6"
             />
           ))}
         </div>
 
-        {/* Row 2: Four Compact Visual Cards (h-[320px]) */}
+        {/* Row 2: Four Compact Visual Cards */}
         <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {coreServices.map((service, idx) => (
-            <BentoServiceCard
-              key={service.id}
-              service={service}
-              index={idx + 2}
-              onQuoteService={onQuoteService}
-              className="h-[310px] sm:h-[320px]"
-            />
-          ))}
+          {coreServices.map((service, idx) => {
+            const globalIdx = idx + 2;
+            return (
+              <BentoServiceCard
+                key={service.id}
+                service={service}
+                index={globalIdx}
+                isPopped={activeIndex === globalIdx}
+                onHoverStart={() => {
+                  setIsPaused(true);
+                  setActiveIndex(globalIdx);
+                }}
+                onHoverEnd={() => setIsPaused(false)}
+                onQuoteService={onQuoteService}
+                className="h-[310px] sm:h-[320px]"
+              />
+            );
+          })}
         </div>
       </div>
     </section>

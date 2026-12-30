@@ -22,40 +22,15 @@ export function Footer({ onSelectService, onSelectVertical }: FooterProps) {
       <div className="container-editorial py-14 lg:py-16">
         {/* Balanced 4-Column Enterprise Grid */}
         <div className="grid grid-cols-1 gap-10 border-b border-white/10 pb-10 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Column 1: Brand Summary */}
+          {/* Column 1: Official Brand Logo & Summary */}
           <div className="min-w-0">
-            <div className="flex items-center gap-3">
-              <svg
-                width="26"
-                height="26"
-                viewBox="0 0 28 28"
-                fill="none"
-                aria-hidden="true"
-                className="shrink-0"
-              >
-                <rect
-                  x="0.75"
-                  y="0.75"
-                  width="26.5"
-                  height="26.5"
-                  rx="5"
-                  stroke="rgba(255,255,255,0.3)"
-                  strokeWidth="1.5"
-                  fill="rgba(255,255,255,0.04)"
-                />
-                <path
-                  d="M6.5 9.5L10.2 18.5L14 11.5L17.8 18.5L21.5 9.5"
-                  stroke="#FFFFFF"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <circle cx="21.5" cy="20.5" r="2" fill="#D9381E" />
-              </svg>
-              <span className="font-display text-sm font-bold tracking-[0.04em] text-white uppercase sm:text-base">
-                {BRAND_INFO.name}
-              </span>
-            </div>
+            <a href="#top" className="inline-block">
+              <img
+                src="/images/wahan-logo-dark.png"
+                alt={BRAND_INFO.name}
+                className="h-12 w-auto object-contain"
+              />
+            </a>
             <p className="mt-4 max-w-[32ch] text-sm leading-relaxed text-slate-400">
               Pan-India 3PL, high-bay warehousing, railway CFA, and GPS-tracked corridor freight
               built for enterprise reliability.

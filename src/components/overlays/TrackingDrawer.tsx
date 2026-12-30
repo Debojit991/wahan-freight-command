@@ -132,11 +132,15 @@ export function TrackingDrawer({ open, initialTrackingId, onClose }: TrackingDra
             {/* Header */}
             <div className="flex items-center justify-between border-b border-white/10 bg-[#131C2E] px-6 py-4">
               <div className="flex items-center gap-3">
+                <img
+                  src="/images/wahan-logo-dark.png"
+                  alt={BRAND_INFO.name}
+                  className="h-7 w-auto object-contain"
+                />
+                <span className="h-4 w-px bg-white/15" aria-hidden="true" />
                 <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
-                <span className="font-display text-sm font-bold text-white">
-                  Consignment Tracker
-                </span>
-                <span className="rounded-md bg-[#D9381E]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#F15A3F]">
+                <span className="font-display text-sm font-bold text-white">Tracker</span>
+                <span className="rounded-md bg-[#D9381E]/20 px-2 py-0.5 text-[10px] font-semibold text-[#F15A3F]">
                   DEMO PREVIEW
                 </span>
               </div>

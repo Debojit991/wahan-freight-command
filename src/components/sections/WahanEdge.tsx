@@ -1,23 +1,63 @@
 import { useRef, useState } from "react";
-import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import { Check, ChevronDown } from "lucide-react";
 import { WAHAN_EDGE } from "@/data/siteConfig";
 import { EASE_EDITORIAL, MaskedHeading, RevealBlock } from "@/components/motion/MotionPrimitives";
 
 export function WahanEdge() {
   const [statementTab, setStatementTab] = useState<"vision" | "mission">("vision");
-  const [openPillarId, setOpenPillarId] = useState<string>(WAHAN_EDGE.pillars[0]!.id);
+  const [openPillars, setOpenPillars] = useState<string[]>([WAHAN_EDGE.pillars[0]!.id]);
 
+  const sectionRef = useRef<HTMLElement | null>(null);
   const imageWrapRef = useRef<HTMLDivElement | null>(null);
-  const { scrollYProgress } = useScroll({
+  const lastTierRef = useRef<number>(0);
+
+  const { scrollYProgress: photoProgress } = useScroll({
     target: imageWrapRef,
     offset: ["start end", "end start"],
   });
-  const photoY = useTransform(scrollYProgress, [0, 1], [-15, 15]);
+  const photoY = useTransform(photoProgress, [0, 1], [-15, 15]);
+
+  const { scrollYProgress: sectionProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start 70%", "end 70%"],
+  });
+
+  // Open 02 & 03 as user scrolls down; close them when scrolling back up
+  useMotionValueEvent(sectionProgress, "change", (latest) => {
+    const nextTier = latest >= 0.52 ? 2 : latest >= 0.24 ? 1 : 0;
+    if (nextTier === lastTierRef.current) return;
+    lastTierRef.current = nextTier;
+
+    const firstId = WAHAN_EDGE.pillars[0]!.id;
+    const secondId = WAHAN_EDGE.pillars[1]!.id;
+    const thirdId = WAHAN_EDGE.pillars[2]!.id;
+
+    if (nextTier === 0) {
+      setOpenPillars([firstId]);
+    } else if (nextTier === 1) {
+      setOpenPillars([firstId, secondId]);
+    } else {
+      setOpenPillars([firstId, secondId, thirdId]);
+    }
+  });
+
+  const togglePillar = (pillarId: string) => {
+    setOpenPillars((prev) =>
+      prev.includes(pillarId) ? prev.filter((id) => id !== pillarId) : [...prev, pillarId],
+    );
+  };
 
   return (
     <section
       id="wahan-edge"
+      ref={sectionRef}
       className="border-y border-slate-200 bg-white py-14 text-[#0F172A] lg:py-20"
     >
       <div className="container-editorial">
@@ -53,7 +93,7 @@ export function WahanEdge() {
             </div>
           </div>
 
-          {/* Right 7 Cols: Vision/Mission Switcher + 3-Pillar Accordion */}
+          {/* Right 7 Cols: Vision/Mission Switcher + Scroll-Driven 3-Pillar Accordion */}
           <div className="flex flex-col justify-between lg:col-span-7">
             <div>
               <RevealBlock yOffset={10}>
@@ -129,17 +169,17 @@ export function WahanEdge() {
               </div>
             </div>
 
-            {/* Interactive 3-Pillar Accordion */}
+            {/* Interactive & Scroll-Driven 3-Pillar Accordion */}
             <div className="mt-5 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
               {WAHAN_EDGE.pillars.map((pillar) => {
-                const isOpen = openPillarId === pillar.id;
+                const isOpen = openPillars.includes(pillar.id);
 
                 return (
                   <div key={pillar.id}>
                     <button
                       type="button"
                       aria-expanded={isOpen}
-                      onClick={() => setOpenPillarId(pillar.id)}
+                      onClick={() => togglePillar(pillar.id)}
                       className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-slate-50"
                     >
                       <div className="flex items-center gap-3.5">

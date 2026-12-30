@@ -88,45 +88,17 @@ export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
         }`}
       >
         <div className="container-editorial flex h-full items-center justify-between">
-          {/* Left: Minimal Mark + Wordmark */}
+          {/* Left: Official Wahan India Logistics Brand Logo */}
           <a
             href="#top"
-            className="flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9381E]"
+            aria-label={BRAND_INFO.name}
+            className="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9381E]"
           >
-            <svg
-              width="30"
-              height="30"
-              viewBox="0 0 28 28"
-              fill="none"
-              aria-hidden="true"
-              className="shrink-0"
-            >
-              <rect
-                x="0.75"
-                y="0.75"
-                width="26.5"
-                height="26.5"
-                rx="5"
-                stroke={scrolled ? "#0B1220" : "rgba(255,255,255,0.4)"}
-                strokeWidth="1.5"
-                fill={scrolled ? "#0B1220" : "rgba(11,18,32,0.45)"}
-              />
-              <path
-                d="M6.5 9.5L10.2 18.5L14 11.5L17.8 18.5L21.5 9.5"
-                stroke="#FFFFFF"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="21.5" cy="20.5" r="2" fill="#D9381E" />
-            </svg>
-            <span
-              className={`font-display text-base font-bold tracking-[0.04em] uppercase transition-colors ${
-                scrolled ? "text-[#0B1220]" : "text-white"
-              }`}
-            >
-              {BRAND_INFO.wordmark}
-            </span>
+            <img
+              src={scrolled ? "/images/wahan-logo-light.png" : "/images/wahan-logo-dark.png"}
+              alt={BRAND_INFO.name}
+              className="h-10 w-auto object-contain transition-opacity duration-200 sm:h-11"
+            />
           </a>
 
           {/* Center: 4 Clean Links */}
@@ -246,9 +218,11 @@ export function Navbar({ onOpenTracker, onRequestQuote }: NavbarProps) {
             >
               <div>
                 <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-                  <span className="font-display text-sm font-bold tracking-wider text-[#0B1220] uppercase">
-                    {BRAND_INFO.wordmark}
-                  </span>
+                  <img
+                    src="/images/wahan-logo-light.png"
+                    alt={BRAND_INFO.name}
+                    className="h-9 w-auto object-contain"
+                  />
                   <button
                     type="button"
                     onClick={() => setMobileOpen(false)}

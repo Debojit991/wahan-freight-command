@@ -1,12 +1,23 @@
-import { useRef, useState } from "react";
-import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from "framer-motion";
 import { CheckCircle2, MapPin, Navigation, ScanBarcode, ShieldCheck } from "lucide-react";
 import { EXECUTION_STAGES } from "@/data/siteConfig";
 import { EASE_EDITORIAL, MaskedHeading, RevealBlock } from "@/components/motion/MotionPrimitives";
 
 export function ExecutionProtocol() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
   const sectionRef = useRef<HTMLElement | null>(null);
+  const inView = useInView(sectionRef, { amount: "some" });
+  const shouldReduce = useReducedMotion();
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -18,8 +29,23 @@ export function ExecutionProtocol() {
     restDelta: 0.001,
   });
 
+  // Continuously loop through all 4 checkpoints when visible & not hovered
+  useEffect(() => {
+    if (!inView || isPaused || shouldReduce) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % EXECUTION_STAGES.length);
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [inView, isPaused, shouldReduce]);
+
   return (
-    <section id="protocol" ref={sectionRef} className="bg-[#0B1220] py-14 text-white lg:py-20">
+    <section
+      id="protocol"
+      ref={sectionRef}
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      className="bg-[#0B1220] py-14 text-white lg:py-20"
+    >
       <div className="container-editorial">
         {/* Header */}
         <div className="grid grid-cols-1 items-end gap-6 border-b border-white/12 pb-8 lg:grid-cols-12 lg:pb-10">
@@ -47,7 +73,7 @@ export function ExecutionProtocol() {
 
         {/* 2-Column Split */}
         <div className="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
-          {/* Left 5 Cols: Scroll-Linked Rail + Interactive 4-Step Stepper */}
+          {/* Left 5 Cols: Scroll-Linked Rail + Looping 4-Step Stepper */}
           <div className="relative pl-6 lg:col-span-5">
             <div aria-hidden="true" className="absolute inset-y-2 left-0 w-px bg-white/15">
               <motion.div
@@ -67,7 +93,7 @@ export function ExecutionProtocol() {
                     onClick={() => setActiveIndex(idx)}
                     className={`relative block w-full cursor-pointer rounded-xl border p-4 text-left transition-all duration-200 sm:p-5 ${
                       isActive
-                        ? "border-white/25 bg-[#131C2E]"
+                        ? "border-[#D9381E]/60 bg-[#131C2E] shadow-[0_10px_28px_rgba(0,0,0,0.28)]"
                         : "border-white/8 bg-transparent opacity-60 hover:opacity-90"
                     }`}
                   >
