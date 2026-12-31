@@ -271,7 +271,10 @@ function ContactPage() {
           onRequestQuote={() => scrollToForm()}
         />
 
-        <MobileActionDock onOpenTracker={() => handleOpenTracker()} />
+        <MobileActionDock
+          onOpenTracker={() => handleOpenTracker()}
+          onRequestQuote={() => scrollToForm()}
+        />
 
         <TrackingDrawer
           open={trackingDrawerOpen}

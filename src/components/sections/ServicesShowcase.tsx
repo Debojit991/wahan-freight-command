@@ -227,8 +227,8 @@ function StackedServiceCard({
         </div>
 
         {/* Bottom Editorial Content */}
-        <div className="relative z-10 grid grid-cols-1 items-end gap-5 p-5 sm:p-8 lg:grid-cols-12 lg:gap-8">
-          <div className="lg:col-span-8">
+        <div className="relative z-10 grid grid-cols-1 items-end gap-5 p-5 sm:p-8 md:grid-cols-12 md:gap-6 lg:gap-8">
+          <div className="md:col-span-8">
             <p className="text-xs font-semibold tracking-wider text-[#F15A3F] uppercase">
               {service.tagline}
             </p>
@@ -251,7 +251,7 @@ function StackedServiceCard({
             </div>
           </div>
 
-          <div className="flex items-center justify-start border-t border-white/15 pt-4 lg:col-span-4 lg:justify-end lg:border-t-0 lg:pt-0">
+          <div className="hidden items-center justify-start md:col-span-4 md:flex md:justify-end">
             <button
               type="button"
               onClick={() => onQuoteService(service.id)}

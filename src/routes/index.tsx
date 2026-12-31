@@ -91,7 +91,10 @@ function Index() {
           onRequestQuote={() => redirectToContact({ focusForm: true })}
         />
 
-        <MobileActionDock onOpenTracker={() => handleOpenTracker()} />
+        <MobileActionDock
+          onOpenTracker={() => handleOpenTracker()}
+          onRequestQuote={() => redirectToContact({ focusForm: true })}
+        />
 
         <TrackingDrawer
           open={trackingDrawerOpen}
